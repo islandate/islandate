@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>彭璐 Lu Peng · 小岛作品集</title>
+<meta name="claude:search" content="一个用 three.js 做的 3D 卡通小岛作品集，风格温暖圆润、粉彩配色。访客从小岛码头进入：前台电脑里是简历，自动贩卖机里是关于我，邮筒用来联系；码头的小船由一只小北极熊驾驶，能开往五座作品岛，每座岛上有对应项目的地标，旁边展开介绍、截图和链接。像一个可以逛的岛屿生活游戏，也是一份可交互的个人简历。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=ZCOOL+KuaiLe&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+/* VOICE  warm, gentle, welcoming: arriving at a friend's island
+   IDEA   a cosy island-life game: you land at the dock, the front desk and vending machine tell you who she is, a little boat takes you to each project island
+   PICTURE soft rounded 3D islands with bevelled grass cliffs, sand beaches, turquoise shallows and foam, round trees, a cottage, a polar bear captain
+   COLOUR turquoise sea #4fb9cf dominant, cream #fffaee dialogue cards, coral #ee7b62 as the one accent, leaf green on land; night: deep teal, warm windows
+   TYPE   ZCOOL KuaiLe for Chinese titles, Nunito for Latin, system sans for reading
+   LAYOUT full-screen scene; a dialogue box at the bottom from the guide, a quick-nav row above it, a rounded panel on the right (bottom sheet on phones) */
+:root{color-scheme:light dark;--sky1:light-dark(#bfe9f2,#0f2a3a);--sky2:light-dark(#eaf8f4,#1c3e4c);--paper:light-dark(#fffaee,#253540);--ink:light-dark(#5a4a3c,#f3ead8);--mute:light-dark(#8f7f70,#b4c0c4);--coral:light-dark(#ee7b62,#f39a84);--teal:light-dark(#2f9bb3,#8fd6e3);--line:light-dark(#efe3cc,#34464f);--shadow:0 10px 30px rgba(60,80,90,.18);--sys:-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;--zh:"ZCOOL KuaiLe",var(--sys);--en:"Nunito",var(--sys)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:linear-gradient(var(--sky1),var(--sky2));color:var(--ink);font:16px/1.65 var(--sys);overflow:hidden}
+a{color:var(--teal)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#scene.drag{cursor:grabbing}#scene.hot{cursor:pointer}
+.tags{position:fixed;inset:0;pointer-events:none;z-index:2}
+.tag{position:absolute;left:0;top:0;pointer-events:auto;display:flex;flex-direction:column;align-items:center;background:var(--paper);border:2px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:4px 12px 5px;cursor:pointer;min-height:40px;transition:opacity .3s,transform .1s;white-space:nowrap}
+.tag b{font:400 16px/1.2 var(--zh)}
+.tag small{font:800 10px/1.2 var(--en);color:var(--coral);letter-spacing:.04em}
+.tag::after{content:"";position:absolute;bottom:-8px;left:50%;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:var(--paper)}
+.tag:hover,.tag[aria-current=true]{background:var(--coral);border-color:var(--coral);color:#fff}
+.tag:hover small,.tag[aria-current=true] small{color:#fff}
+.tag:hover::after,.tag[aria-current=true]::after{border-top-color:var(--coral)}
+.tag.hide{opacity:0;pointer-events:none}
+.tag.dim{opacity:.55}
+</style>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="tags" id="tags"></div>
+
+<style>
+.talk{position:fixed;left:50%;bottom:76px;z-index:3;width:min(620px,calc(100vw - 24px));transform:translateX(-50%);background:var(--paper);border:3px solid var(--line);border-radius:28px;box-shadow:var(--shadow);padding:22px 26px 18px;transition:opacity .35s,transform .35s}
+.talk.off{opacity:0;transform:translate(-50%,16px);pointer-events:none}
+.talk .who{position:absolute;top:-16px;left:26px;background:var(--coral);color:#fff;font:400 15px/1 var(--zh);padding:8px 14px;border-radius:999px;transform:rotate(-3deg)}
+.talk h1{font:400 clamp(24px,4vw,30px)/1.2 var(--zh);margin:4px 0 6px}
+.talk p{margin:0 0 4px;font-size:15px}
+.choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:2px solid var(--line);border-radius:999px;background:var(--paper);cursor:pointer;font-size:15px;color:var(--ink);text-decoration:none}
+.btn:hover{border-color:var(--coral)}
+.btn.main{background:var(--coral);border-color:var(--coral);color:#fff}
+.talk .x{position:absolute;right:12px;top:10px;width:44px;height:44px;border:0;background:none;font-size:18px;color:var(--mute);cursor:pointer}
+@media(max-width:600px){.talk{padding:20px 18px 14px;bottom:72px;border-radius:22px}.talk p{font-size:14px}}
+</style>
+<section class="talk" id="talk" aria-live="polite">
+  <span class="who">小熊船长</span>
+  <button class="x" id="talkx" aria-label="收起对话">✕</button>
+  <h1 id="talkh">欢迎来到彭璐的小岛！</h1>
+  <p id="talkp">她做过游戏社区、心理健康 App 的增长，在 Google 做了三年半开发者品牌和 AI 广告产品。前台电脑里是她的简历，自动贩卖机里是关于她的故事，想看作品就跟我坐船出海。</p>
+  <div class="choices" id="choices">
+    <button class="btn main" data-go="sail">坐船看作品</button>
+    <button class="btn" data-go="quick">赶时间？30 秒速览</button>
+    <button class="btn" data-go="home">贩卖机：关于我</button>
+    <button class="btn" data-go="light">前台电脑：简历</button>
+  </div>
+</section>
+
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;gap:8px;overflow-x:auto;padding:12px max(2.5vw,12px) 14px;scrollbar-width:none;justify-content:center}
+.nav::-webkit-scrollbar{display:none}
+@media(max-width:700px){.nav{justify-content:flex-start}}
+.nb{flex:none;min-height:44px;padding:0 16px;border:2px solid var(--line);border-radius:999px;background:var(--paper);box-shadow:0 4px 14px rgba(60,80,90,.14);cursor:pointer;font:400 16px/1 var(--zh)}
+.nb[aria-current=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+</style>
+<nav class="nav" id="nav" aria-label="快速前往">
+  <button class="nb" data-go="quick">30 秒速览</button>
+  <button class="nb" data-go="dock">码头</button>
+  <button class="nb" data-go="home">关于我</button>
+  <button class="nb" data-go="light">简历</button>
+  <button class="nb" data-go="sail">作品岛</button>
+  <button class="nb" data-go="pier">联系我</button>
+  <button class="nb" data-go="all">俯瞰全岛</button>
+</nav>
+
+<style>
+.panel{position:fixed;top:12px;right:12px;bottom:12px;z-index:4;width:min(460px,calc(100vw - 24px));background:var(--paper);border:3px solid var(--line);border-radius:28px;box-shadow:var(--shadow);overflow-y:auto;transform:translateX(110%);transition:transform .45s cubic-bezier(.2,.8,.2,1);padding:0 24px 28px}
+.panel.open{transform:none}
+.phead{position:sticky;top:0;background:var(--paper);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 0 12px;border-bottom:2px dashed var(--line);z-index:1}
+.phead .where{font:800 11px/1.3 var(--en);color:var(--coral);letter-spacing:.04em}
+.nav2{display:flex;gap:6px}
+.sq{width:44px;height:44px;border:2px solid var(--line);border-radius:50%;background:var(--paper);cursor:pointer;font-size:17px;display:grid;place-items:center}
+.sq:hover{border-color:var(--coral)}
+.panel h2{font:400 clamp(30px,4vw,36px)/1.15 var(--zh);margin:18px 0 6px}
+.panel .role{font-size:14px;color:var(--mute);margin:0 0 16px}
+.panel h3{font:400 21px/1.2 var(--zh);margin:24px 0 8px}
+.panel p{margin:0 0 12px}
+.panel ul{margin:0 0 12px;padding-left:1.15em}
+.panel li{margin:6px 0}
+.panel figure{margin:14px 0;border-radius:18px;overflow:hidden;background:var(--sky1)}
+.panel figure img{display:block;width:100%;height:auto}
+.panel figcaption{font-size:13px;color:var(--mute);padding:7px 12px;background:color-mix(in srgb,var(--ink) 5%,var(--paper))}
+.links{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.links a{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:14px;background:color-mix(in srgb,var(--teal) 12%,var(--paper));color:var(--ink);text-decoration:none;font-size:15px}
+.links a::after{content:"↗";margin-left:auto;color:var(--coral)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.pills span{font-size:12px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--coral) 15%,var(--paper))}
+.toy{border-radius:18px;overflow:hidden;margin:0 0 16px;background:color-mix(in srgb,var(--teal) 8%,var(--paper))}
+.toy img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:center 20%}
+.toy div{padding:12px 16px 4px}
+.toy h4{font:400 19px/1.2 var(--zh);margin:0 0 6px}
+.toy p{font-size:15px}
+.tl{list-style:none;padding:0;margin:0}
+.tl>li{border-left:2px dashed var(--line);padding:0 0 18px 18px;position:relative;margin:0}
+.tl>li::before{content:"";position:absolute;left:-8px;top:5px;width:14px;height:14px;border-radius:50%;background:var(--coral)}
+.tl .when{font:800 12px/1.4 var(--en);color:var(--mute);margin:0}
+.tl h4{font-size:16px;margin:2px 0 6px}
+.tl ul{font-size:15px}
+.tl b{font-weight:600}
+.dest{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:10px}
+.dest button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:18px;cursor:pointer;min-height:56px}
+.dest button:hover{border-color:var(--coral)}
+.dest i{font:normal 800 13px/30px var(--en);width:30px;height:30px;border-radius:50%;background:var(--coral);color:#fff;text-align:center}
+.dest b{display:block;font:400 19px/1.2 var(--zh)}
+.dest span{font-size:13px;color:var(--mute)}
+.bridge{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:0 0 16px;padding:12px 14px;border-radius:18px;background:color-mix(in srgb,var(--teal) 12%,var(--paper));font-size:14px;line-height:1.45}
+.bridge small{display:block;font:400 13px/1.2 var(--zh);color:var(--coral);margin-bottom:2px}
+.bridge i{font-style:normal;color:var(--coral);font-size:18px}
+.hl{display:grid;gap:10px;margin:16px 0}
+.hl button{all:unset;box-sizing:border-box;display:block;width:100%;padding:14px 16px;border:2px solid var(--line);border-radius:18px;cursor:pointer}
+.hl button:hover,.hl button:focus-visible{border-color:var(--coral)}
+.hl b{display:block;font:400 19px/1.25 var(--zh);margin-bottom:4px}
+.hl span{display:block;font-size:14px;color:var(--ink)}
+.hl em{display:block;font:normal 800 12px/1 var(--en);color:var(--coral);margin-top:8px}
+.nextstop{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin-top:24px;min-height:56px;padding:10px 18px;border:0;border-radius:18px;background:var(--coral);color:#fff;cursor:pointer;text-align:left}
+.nextstop small{display:block;font:800 10px/1.4 var(--en);opacity:.85;letter-spacing:.04em}
+.nextstop b{font:400 19px/1.2 var(--zh)}
+@media(max-width:600px){.panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:60svh;transform:translateY(110%);padding:0 18px 24px;border-radius:24px}.panel.open{transform:none}}
+.ctl{position:fixed;right:max(2.5vw,12px);top:max(2.5vw,12px);z-index:3;display:flex;gap:8px}
+.ctl .sq{box-shadow:0 4px 14px rgba(60,80,90,.14)}
+@media(max-width:600px){body:has(.panel.open) .ctl{display:none}}
+.oops{position:fixed;top:40%;left:0;right:0;text-align:center;font-size:15px;z-index:2;display:none;padding:0 20px}
+</style>
+<aside class="panel" id="panel" aria-live="polite" aria-label="详情">
+  <div class="phead">
+    <span class="where" id="where"></span>
+    <div class="nav2">
+      <button class="sq" id="prev" aria-label="上一站">←</button>
+      <button class="sq" id="next" aria-label="下一站">→</button>
+      <button class="sq" id="close" aria-label="收起">✕</button>
+    </div>
+  </div>
+  <div id="pbody"></div>
+</aside>
+<div class="ctl"><button class="sq" id="zin" aria-label="拉近">+</button><button class="sq" id="zout" aria-label="拉远">−</button></div>
+<p class="oops" id="oops">这台设备画不出 3D 小岛，可以直接点下面的按钮看内容。</p>
+
+<script>
+window.ISLES=[
+{id:'home',name:'关于我',en:'VENDING MACHINE · ABOUT',html:`
+<h2>你好，我是彭璐</h2>
+<p class="role">谷歌中国 · 成效广告产品专家｜AI 社会公益项目负责人</p>
+<p>从学新闻开始，我一直在做同一件事：把复杂的东西先弄懂，再用对方听得进去的方式讲给需要的人。</p>
+<p>但在公司里做内容，从来不只是为了把话讲清楚。每一句话背后，都有一个部门要达成的目标：</p>
+<ul><li>做游戏社区和攻略，告诉玩家怎么玩更开心，为的是让人留下来、玩得更久。</li><li>给心理健康 App 做增长，告诉一些人“也许你该找个人聊聊”，为的是让更多人愿意迈出第一步。</li><li>在 Google 市场部，告诉开发者谷歌的开源模型和工具能拿来做什么，为的是口碑，让更多人真的用起来。</li><li>做广告产品专家，把广告算法讲给客户听，为的是让他们看懂、放心，把预算投进来，也投得更有效。</li></ul>
+<p>两件事我都在乎：把话讲清楚、讲诚实，决定了我做内容的方式；商业目标决定了这件事值不值得做，做到什么程度才算成。</p>
+<h3>我擅长什么</h3>
+<p>一个产品从做出来到被很多人用起来，中间常常隔着好几拨人：做技术的不太会讲故事，做内容的看不懂技术，用户和创作者散在各处，品牌那边只能等一个现成的故事。</p>
+<p>我擅长站在中间把它们接起来：让项目从想法落地成产品，再变成一个打动人的故事，通过线下展会、直播和达人合作，送到真正需要它的人面前。群岛上的每座岛，都是这件事的一个例子。</p>`},
+{id:'papercut',name:'纸上生灵岛',en:'PAPERCUT · 2026',html:`
+<h2>纸上生灵</h2>
+<p class="role">Google 开发者大会 I/O Connect China 2026 · AI for Social Good 展项｜PM Lead</p>
+<div class="bridge"><span><small>从</small>看不懂的非遗剪纸和多模态 AI</span><i aria-hidden="true">→</i><span><small>到</small>两分钟就能上手的零基础观众</span></div>
+<div class="pills"><span>非遗剪纸 × AI</span><span>Gemma 多模态</span><span>AI Frontier Award</span></div>
+<p>观众在 iPad 上选一个生肖，描轮廓、盖纹样，作品会“跳”到大屏的山水里，Gemma 读出它的留白和对称，最后打印一张小票带走。</p>
+<figure><img src="media/papercut-booth.webp" alt="纸上生灵展台现场" loading="lazy"><figcaption>大会展台现场</figcaption></figure>
+<ul><li><b>定体验：</b>和 Tech Lead 一起带六人小组、联合中央美术学院艺术家，写 PRD，定下“两分钟走完、不会画画也能玩”的标准。</li><li><b>理内容：</b>梳理 12 生肖素材和剪纸纹样，建立生肖、纹样与提示词的映射，按画作特征关联陕西、佛山、江南等流派。</li><li><b>定 AI 的边界：</b>只解读、不替人创作，不许夸“masterpiece”；为了 2.5 秒内稳定出结果，团队先用前端算法提取留白、线条、对称等特征，再交给 Gemma 写解读。</li><li><b>结果：</b>展台来了 1,200 多人次，大会调研中 98% 的参会者认同 Google 在鼓励负责任地使用 AI（上年 96%）。我因为这个项目拿到 AI Frontier Award。</li></ul>
+<figure><img src="media/papercut-ipad.webp" alt="iPad 端：选生肖、描轮廓、盖纹样，Gemma 给出解读" loading="lazy"><figcaption>iPad 端：一次完整的创作流程</figcaption></figure>
+<figure><img src="media/papercut-stage.webp" alt="大屏端：剪纸兔子在山水和月亮之间跳跃" loading="lazy"><figcaption>大屏端：作品入画</figcaption></figure>
+<div class="links"><a href="https://mp.weixin.qq.com/s/xvZHwmiOshkxwjtQMnk7kw">谷歌官方公众号报道</a></div>`},
+{id:'voice',name:'默筏岛',en:'PROJECT VOICE · 2025',html:`
+<h2>默筏 · Project Voice 中文版</h2>
+<p class="role">Google 开发者大会 2025 · AI for Social Good｜Marketing Lead</p>
+<div class="bridge"><span><small>从</small>日本黑客松里的开源原型</span><i aria-hidden="true">→</i><span><small>到</small>说话、打字都困难的中文用户</span></div>
+<div class="pills"><span>无障碍</span><span>Gemma 3</span><span>主舞台统筹</span></div>
+<p>给说话、打字都困难的人用的中文输入工具。原版出自谷歌日本的黑客松，国内调用不了原版的模型，中国的工程师志愿者把它迁移到开源的 Gemma 3，再由北京联合大学的学生团队做出中文版。</p>
+<figure><img src="media/voice-booth.webp" alt="默筏展台" loading="lazy"><figcaption>大会展台</figcaption></figure>
+<ul><li>从 2024 年底陪学生团队一路走到大会：找合作方、招募用户，上门帮用户调设备、教使用。</li><li>展台按三位真实用户的输入方式设计：只用右手小指敲键盘、眼动仪、戴在拇指上的空气鼠标。</li><li>宣传片是我拍的，记录了一位用户第一次用它对妈妈说“我爱你”。</li><li>同时负责大会 40 分钟的主舞台（3 个案例、6 位讲者）的编排和彩排，为 CMO 写开场与收尾，零预算用 AI 视频工具做了开场短片。</li></ul>
+<div class="links"><a href="https://thublt.com/about">在线体验默筏</a><a href="https://www.linkedin.com/feed/update/urn:li:activity:7361404173457788929/">看我拍的宣传片（LinkedIn）</a><a href="https://mp.weixin.qq.com/s/RXLDxnemRT-TAEDJnV53vA">谷歌官方公众号报道</a></div>`},
+{id:'guide',name:'智引线岛',en:'GUIDELINE · 2024',html:`
+<h2>智引线 · Project Guideline</h2>
+<p class="role">Google 开发者大会 2024 · 首批谷歌中国 AI 社会公益项目｜合作与落地负责人</p>
+<div class="bridge"><span><small>从</small>海外的端侧机器学习项目</span><i aria-hidden="true">→</i><span><small>到</small>想独立奔跑的视障跑者</span></div>
+<div class="pills"><span>视障跑步</span><span>端侧机器学习</span><span>主舞台演讲</span></div>
+<p>帮视障者独立跑步：手机摄像头实时识别跑道上的引导线，跑偏时耳机里的提示音会把人“拉”回来，全程不收集个人数据。</p>
+<figure><img src="media/guideline-stage.webp" alt="智引线主舞台演讲" loading="lazy"><figcaption>大会主舞台</figcaption></figure>
+<ul><li>从 4 月到 7 月，用 90 天把一个海外开源项目变成能在国内跑起来的东西：3D 打印手机支架原型、找胶带厂做引导线、谈下公益基金会做合作伙伴。</li><li>每周陪视障跑者做户外测试，再拍成宣传片。</li><li>大会体验区 400 多人试跑，成功率超过八成；我在主舞台讲了这个项目，那场有 420 多人到场。</li></ul>
+<div class="links"><a href="https://www.bilibili.com/video/BV1CS411w7hM/?t=2000">看我的主舞台演讲（B 站，从 33:20 开始）</a><a href="https://news.qq.com/rain/a/20240808A03RPT00">媒体报道：大会现场的“智引线”体验区</a><a href="https://www.capa.run/news_content?id=279">信息无障碍联席会：2024 国际盲人节科技盘点</a><a href="https://mp.weixin.qq.com/s/vi6bmFxlL6D9UDFTbrAfkg">谷歌官方公众号报道</a></div>`},
+{id:'camp',name:'训练营岛',en:'TRAINING CAMP · 2026',html:`
+<h2>谷歌王牌投手训练营</h2>
+<p class="role">Google 大客户部面向出海广告主的年度 AI 实战训练营｜联合负责人</p>
+<div class="bridge"><span><small>从</small>AI 投放产品的功能说明</span><i aria-hidden="true">→</i><span><small>到</small>习惯自己那套打法的资深投手</span></div>
+<div class="pills"><span>三城开营</span><span>63 个案例</span><span>满意度亚太第一</span></div>
+<p>投手是最懂投放的一群人，也最习惯自己那套打法；新一代 AI 投放产品想被他们真正用起来，光讲功能是不够的。</p>
+<figure><img src="media/pitch-camp.webp" alt="王牌投手训练营现场" loading="lazy"><figcaption>训练营现场</figcaption></figure>
+<ul><li>把亚太区的框架本地化成一套全年机制：闭门培训讲透产品背后的逻辑，实战案例征集让投手在自己的账户里试，评选和总部交流让做得好的人被看见。</li><li>设计“AI 采纳 × 案例质量”的评审机制，从 63 个案例中评出 16 位年度优胜，再整理成中英双语的标杆案例集。</li><li>协同 80 多位内部伙伴，包括全球的产品负责人、PM 和工程师。</li><li>两轮培训满意度都是亚太第一；参营客户的搜索广告收入实现两位数同比增长，未参营客户同期下滑。</li></ul>
+<div class="links"><a href="https://cnexpert2026.gevents.cn">项目官网</a></div>`},
+{id:'talent',name:'数字人才岛',en:'DIGITAL TALENT · 2023–2024',html:`
+<h2>Google 数字人才计划 × 教育部</h2>
+<p class="role">面向高校的开发者人才培养合作｜核心成员，负责线下培训与直播统筹</p>
+<div class="bridge"><span><small>从</small>Google 讲者手里的前沿技术课</span><i aria-hidden="true">→</i><span><small>到</small>全国高校老师能接着教下去的课堂</span></div>
+<div class="pills"><span>350+ 位高校教师</span><span>完课率 32% → 68%</span><span>残障学生参与 +150%</span></div>
+<p>课程本身是现成的，难的是让它在一所所高校里真的开起来、上完：老师要先学会，学生要坚持到最后，原本就容易被落下的学生也要进得来。</p>
+<ul><li>统筹线下培训和线上直播，对接 Google 讲者与 350 多位高校教师，把课程排期、讲者和学校的节奏对齐。</li><li>合作高校的出席率从 55% 提升到 77%，课程完成率从 32% 提升到 68%。</li><li>残障学生的参与提升 150%，女性开发者占比提升约 24%。</li></ul>`},
+
+{id:'wcc',name:'棋局岛',en:'WORLD CHESS CHAMPIONSHIP · 2024',html:`
+<h2>国际象棋世界冠军赛 · 达人传播</h2>
+<p class="role">Google 赞助国际象棋世界冠军赛期间的小红书达人传播｜统筹</p>
+<div class="bridge"><span><small>从</small>一场离多数人有点远的棋赛</span><i aria-hidden="true">→</i><span><small>到</small>小红书上愿意点开、看下去的内容</span></div>
+<div class="pills"><span>20+ 位头部达人</span><span>触达 1,830 万</span></div>
+<p>国际象棋在国内是小众话题，赞助方的品牌信息又容易显得生硬。这次要做的，是找到能把棋局讲得有意思的人，让内容先好看，品牌再自然出现。</p>
+<ul><li>统筹小红书达人传播，合作 20 多位头部达人，最终触达 1,830 万。</li><li>制定传播规范和口径，由代理商对接达人，内容上线前由我审核。</li></ul>`},
+
+{id:'toys',name:'玩具岛',en:'AI TOYS',html:`
+<h2>AI 做的小玩具</h2>
+<p class="role">下班后和 Claude、Codex 一起做给自己和家人用的小工具、小游戏，还在持续迭代</p>
+<div class="bridge"><span><small>从</small>我和家人的一个个具体小需求</span><i aria-hidden="true">→</i><span><small>到</small>每天会打开的网页小工具</span></div>
+<article class="toy"><img src="media/cubtrek.webp" alt="Cub Trek 小熊探险记截图" loading="lazy"><div><h4>Cub Trek 小熊探险记</h4><p>给 6 岁的妹妹设计的单人桌游。一只小北极熊离开妈妈，你要用路径卡帮它走到格陵兰。先在纸上画原型，再和 AI 做成网页版，现在准备做成实体卡牌。</p><div class="links"><a href="https://polarbearstory.netlify.app/">打开试玩版</a></div></div></article>
+<article class="toy"><img src="media/rpg.webp" alt="Isla Life RPG OS 截图" loading="lazy"><div><h4>Isla Life RPG OS</h4><p>把每天要做的事变成打怪升级的个人主页，连着日语、英语、记账三个小站。Claude 和 Codex 轮流改同一份代码。</p></div></article>
+<article class="toy"><img src="media/roadtrip.webp" alt="夏日冒险计划截图" loading="lazy"><div><h4>夏日冒险计划</h4><p>一次长途自驾的行程网站，路线和每晚住哪都放在上面，边走边改。</p><div class="links"><a href="https://claude.ai/artifact/3A5i8mStXznTaEvRMxvL3v">打开网站</a></div></div></article>
+<article class="toy"><img src="media/farm.webp" alt="AI 农场截图" loading="lazy"><div><h4>AI 农场</h4><p>想在一个网页里看到所有 AI 会话在干什么、还剩多少额度，最好能直接在这里回复。还在做。</p></div></article>
+<article class="toy"><img src="media/brief.webp" alt="Isla Morning Brief 截图" loading="lazy"><div><h4>Isla Morning Brief</h4><p>给自己做的早报，看本地新闻，也看科技、经济和设计。我希望它慢一点，少一点标题党。</p></div></article>`},
+{id:'light',name:'简历',en:'FRONT DESK · RESUME',html:`
+<h2>职涯一览</h2>
+<p class="role">新闻与新媒体科班出身，6 年互联网内容与产品运营：在 Google 做过两年开发者品牌、一年多 AI 广告产品专家，此前在米哈游、TapTap 和 A 轮创业公司做社区与增长</p>
+<ul class="tl">
+<li><p class="when">2025.07 – 至今</p><h4>Google · 产品专家（Product Specialist，成效广告），大客户部</h4><ul>
+<li><b>王牌投手训练营 · 联合负责人：</b>联合负责 Google 面向出海广告主的年度 AI 实战训练营，把亚太框架本地化为“三城开营、两轮培训 + 两轮案例征集 + 评选 + 激励”的全年机制；设计“AI 采纳 × 案例质量”评审机制，从 63 个案例中评出 16 位年度优胜，协同 80+ 名内部伙伴。参营客户搜索广告收入实现两位数同比增长（未参营客户同期下滑），AI 投放方案采纳度相对提升近两成；两轮培训满意度均为亚太第一，并把优胜案例改写成中英双语标杆案例集。</li>
+<li><b>AI 工具搭建：</b>借助 AI 编程 Agent 独立开发销售团队的数据工具，整合 8 个数据源、每日自动刷新，把季度目标拆成客户级的行动建议。</li>
+<li><b>头部出海客户：</b>服务游戏、应用、AI 工具、金融科技等领域的头部出海客户，把 Search、PMax、AI Max 等 AI 广告产品讲清楚、推落地，负责客户组的 AI 产品采纳率达 33%（中国区基准 29%）；合写行业实战手册和旺季策略。</li></ul></li>
+<li><p class="when">2023.06 – 2025.06</p><h4>Google · 市场专员，品牌与声誉部</h4><ul>
+<li><b>AI for Social Good（2024–2026 连续三年）：</b>智引线（2024，合作与落地负责人、主舞台演讲）、默筏（2025，Marketing Lead、主舞台统筹）、纸上生灵（2026，PM Lead，获 AI Frontier Award），详情见各作品岛；项目相关视频全网 400 万+ 观看。</li>
+<li><b>开发者与高校项目：</b>作为核心成员推进 Google 数字人才计划与教育部的合作，统筹线下培训和直播，对接 Google 讲者和 350+ 位高校教师；合作高校出席率从 55% 提升到 77%，课程完成率从 32% 提升到 68%，残障学生参与提升 150%，女性开发者占比提升约 24%。</li>
+<li><b>达人营销：</b>Google 赞助国际象棋世界冠军赛期间，统筹小红书达人传播，合作 20+ 位头部达人，触达 1,830 万。</li></ul></li>
+<li><p class="when">2023.03 – 2023.06</p><h4>米哈游 · 海外社区产品运营（合同制）</h4><ul>
+<li><b>资源位 0→1：</b>从 0 到 1 搭建 HoYoLAB 社区资源位，制定内容定级和资源位使用规范，3 个月内协调 300+ 条内容上线。</li>
+<li><b>用户反馈驱动迭代：</b>通过应用内反馈、问卷和核心用户访谈收集多语言反馈，推动 5+ 项功能优化上线；产出 5+ 份版本迭代说明与功能使用手册。</li></ul></li>
+<li><p class="when">2022.04 – 2022.10</p><h4>谨启科技（Glowe，A 轮心理健康 App）· App 市场推广</h4><ul>
+<li><b>渠道转化：</b>搭建抖音、微信信息流获客链路，对素材和落地页做 A/B 测试，线索转化率提升 240%。</li>
+<li><b>KOL 与自有内容：</b>按平台特性制定 KOL 筛选标准，与 40+ 位 KOL 合作，打造多篇阅读量超 100 万的爆款内容；运营 B 站与公众号，粉丝增长 197%。</li></ul></li>
+<li><p class="when">2020.11 – 2022.04</p><h4>TapTap（易玩科技）· 游戏社区运营</h4><ul>
+<li><b>内容生态持续运营：</b>负责泰拉瑞亚、光遇等头部游戏社区的 UGC 生态，从 0 到 1 搭建优质评价体系和创作者激励（玩赏家）体系，发掘 50+ 位攻略作者长期稳定产出；板块点击率稳定在 50% 以上，攻略页渗透率提升 50%，头部内容浏览量 100 万+，全组第一。</li>
+<li><b>海外内容冷启动：</b>为国际版上线引入 YouTube 中腰部创作者，一周完成当月全组 KPI 的 50%，可分发内容扩大到原有存量的 3 倍。</li></ul></li>
+<li><p class="when">2015 – 2021</p><h4>教育背景</h4><ul>
+<li><b>新媒体硕士：</b>英国利兹大学（2019 – 2021）</li>
+<li><b>新闻学学士：</b>辽宁大学（2015 – 2019），2016 – 2017 台湾世新大学交换</li>
+<li><b>媒体实习：</b>TVB（MCN 运营，2019）、界面新闻·正午故事（新媒体与线下活动运营，2018）、时代财经（实习记者，2016）</li></ul></li>
+</ul>
+<h3>荣誉、语言与工具</h3>
+<ul><li>9 次 Google Spot Award（2023 – 2026，同事提名、管理层批准），其中包括表彰“纸上生灵”的 AI Frontier Award（2026）；1 次 Sales Peer Bonus</li>
+<li>语言：普通话母语；英语可作为工作语言；日语学习中</li>
+<li>工具：Gemini、Gemma、Veo 等 AI 工具；AI 编程 Agent；SQL 基础</li></ul>`},
+{id:'pier',name:'联系我',en:'MAILBOX · CONTACT',html:`
+<h2>联系我</h2>
+<p class="role">欢迎来信聊聊合作、工作机会，或者只是交换一个好故事</p>
+<div class="links"><a href="mailto:islandate@gmail.com">写邮件</a><a href="https://www.linkedin.com/in/luzpeng">LinkedIn · luzpeng</a></div>
+<p>邮箱：islandate@gmail.com</p>
+<p>语言：普通话母语；英语可作为工作语言；日语学习中。</p>`}
+];
+</script>
+
+<script type="module">
+const I=window.ISLES, byId=Object.fromEntries(I.map(x=>[x.id,x]));
+const HUB=['home','light','pier'], ISL=['papercut','voice','guide','camp','talent','wcc','toys'];
+const TOUR=['home','light','papercut','voice','guide','camp','talent','wcc','toys','pier'];
+const QUICK=`<h2>30 秒速览</h2><p class="role">赶时间就看这一页；想慢慢逛，关掉它去坐船。</p>
+<p>新闻与新媒体科班出身，6 年内容与产品运营：TapTap、心理健康 App、米哈游，之后在 Google 做了两年开发者品牌、一年多 AI 广告产品专家。我做的事可以归成一句：把复杂的东西弄懂，讲给需要它的人，并对业务结果负责。</p>
+<div class="hl">${[['papercut','纸上生灵 · PM Lead','非遗剪纸 × Gemma 多模态互动展项，和央美艺术家合作；1,200+ 人次到访，获 AI Frontier Award。'],['camp','王牌投手训练营 · 联合负责人','把亚太框架本地化成全年机制，63 个案例、80+ 内部伙伴；两轮培训满意度亚太第一。'],['guide','智引线 · 默筏','连续三年把开源 AI 公益项目带到开发者大会：帮视障者跑步、帮说话困难的人表达。'],['toys','AI 小玩具','下班后和 Claude、Codex 做的桌游和工具，有的已经上线，有的每天在用。']].map(([go,t,d])=>`<button data-go="${go}"><b>${t}</b><span>${d}</span><em>去这座岛 →</em></button>`).join('')}</div>
+<div class="links"><a href="mailto:islandate@gmail.com">写邮件：islandate@gmail.com</a><a href="https://www.linkedin.com/in/luzpeng">LinkedIn · luzpeng</a></div>`;
+const BLURB={papercut:'非遗剪纸 × AI 的互动展项',voice:'给说话困难的人的中文输入工具',guide:'帮视障者独立跑步',camp:'出海广告主的年度 AI 训练营',talent:'和教育部合作的高校开发者课程',wcc:'国际象棋世界冠军赛的达人传播',toys:'下班后和 AI 一起做的小东西'};
+const $=s=>document.querySelector(s);
+const panel=$('#panel'),pbody=$('#pbody'),tagsEl=$('#tags'),talk=$('#talk');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur=null, api=null;
+const setTalk=(h,p,choices)=>{$('#talkh').textContent=h;$('#talkp').textContent=p;$('#choices').innerHTML=choices.map(([go,t,main])=>`<button class="btn${main?' main':''}" data-go="${go}">${t}</button>`).join('');talk.classList.remove('off')};
+const mark=id=>document.querySelectorAll('.tag,.nb').forEach(b=>b.setAttribute('aria-current',String(b.dataset.go===id||(b.dataset.go==='sail'&&ISL.includes(id)))));
+const show=(id,html,where)=>{cur=id;$('#where').textContent=where;pbody.innerHTML=html;panel.scrollTop=0;panel.classList.add('open');talk.classList.add('off');mark(id)};
+const open=(id,fromHash)=>{
+  if(id==='sail')return dest();
+  if(id==='quick'){show('quick',QUICK,'30 SECONDS');if(!fromHash)history.replaceState(null,'','#quick');return}
+  if(id==='dock')return dock();
+  if(id==='all'){shut();talk.classList.add('off');mark('all');api&&api.overview();return}
+  const x=byId[id];if(!x)return;
+  const k=TOUR.indexOf(id), nx=byId[TOUR[(k+1)%TOUR.length]];
+  const nextLbl=ISL.includes(nx.id)?`坐船去：${nx.name}`:`下一站：${nx.name}`;
+  show(id,x.html+`<button class="nextstop" data-go="${nx.id}"><span><small>NEXT · ${k+2>TOUR.length?1:k+2} / ${TOUR.length}</small><b>${nextLbl}</b></span><span aria-hidden="true">→</span></button>`,`${k+1} / ${TOUR.length} · ${x.en}`);
+  if(!fromHash&&location.hash.slice(1)!==id)history.replaceState(null,'','#'+id);
+  api&&(ISL.includes(id)?api.sail(id):api.hub(id));
+};
+const dest=()=>{show('sail',`<h2>要开去哪座岛？</h2><p class="role">每座岛是一个作品。选一个，小熊船长马上开船。</p><ul class="dest">${ISL.map((id,n)=>`<li><button data-go="${id}"><i>${n+1}</i><span><b>${byId[id].name}</b><span>${BLURB[id]}</span></span><span aria-hidden="true">→</span></button></li>`).join('')}</ul>`,'DOCK · DEPARTURES');api&&api.where()==='hub'&&api.hub('boat')};
+const shut=()=>{panel.classList.remove('open');cur=null;mark(null);history.replaceState(null,'',location.pathname+location.search)};
+const dock=()=>{shut();api&&api.home();setTalk('欢迎回到码头！','前台电脑里是简历，自动贩卖机里是关于她的故事，邮筒可以给她写信。想看作品，就跟我坐船出海。',[['sail','坐船看作品',1],['quick','30 秒速览'],['home','贩卖机：关于我'],['light','前台电脑：简历'],['pier','邮筒：联系我']]);mark('dock')};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();open(b.dataset.go)}});
+$('#close').onclick=()=>{shut();if(api&&api.where()!=='hub')setTalk('要回码头吗？','也可以接着去下一座岛，或者在这里四处看看。',[['dock','回码头',1],['sail','换一座岛']]);else dock()};
+$('#talkx').onclick=()=>talk.classList.add('off');
+const step=d=>{const k=TOUR.indexOf(cur);open(TOUR[((k<0?(d>0?-1:0):k)+d+TOUR.length)%TOUR.length])};
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)$('#close').click();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if((byId[h]||h==='quick')&&h!==cur)open(h,true)});
+mark('dock');
+
+try{
+  const THREE=await import('three');
+  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  api=world(THREE,GLTFLoader);
+}catch(err){console.warn(err);$('#oops').style.display='block';tagsEl.style.display='none';$('.ctl').style.display='none'}
+const h0=location.hash.slice(1);if(byId[h0]||h0==='quick')open(h0,true);
+
+function world(THREE,GLTFLoader){
+  const cv=$('#scene');
+  const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+  r.setPixelRatio(Math.min(devicePixelRatio||1,2));r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
+  r.outputColorSpace=THREE.SRGBColorSpace;
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(30,1,1,1400);
+  const hemi=new THREE.HemisphereLight(0xfff6e8,0x8fb8b0,1.5);scene.add(hemi);
+  const sun=new THREE.DirectionalLight(0xfff0d8,2.4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-36,right:36,top:36,bottom:-36,near:1,far:180});sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;sun.shadow.radius=4;
+  scene.add(sun,sun.target);
+  const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+  const loader=new GLTFLoader();
+  const B=(x,y,z)=>new THREE.Vector3(x,z,-y);            /* Blender (z-up) → three (y-up) */
+  const prep=root=>{root.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
+      const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{m.metalness=0;if(m.map&&m.transparent){m.alphaTest=.5;m.transparent=false}if(m.map)m.map.anisotropy=4})});return root};
+  const BLOB={"hub": "93e47b3f74230d763f7934638be7e60b", "boat": "c30f99311191ea81d2c7ea1521acf83f", "papercut": "abe3e5feddeda4e1aaf9677f3291d564", "voice": "39646a0e554a80f70c18ad49ee47cdfe", "guide": "3fced4f9f6fe4fe8c28a0e40e16f5738", "camp": "66fccb763d9a15920b5d44f7abe6516c", "talent": "dbc6ab544120091104a64262d75ad000", "chess": "6363b1fecc4a3ba9f20f2db4413c3d7a", "toys": "b6f0b56d30ead26b7321602831336305"};
+  const load=(f,cb)=>loader.load('models/'+f,g=>cb(prep(g.scene)),undefined,e=>console.warn(f,e));
+
+  /* shallow-water glow under every island (radial gradient) */
+  const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createRadialGradient(128,128,40,128,128,128);
+    g.addColorStop(0,'rgba(246,230,180,1)');g.addColorStop(.45,'rgba(154,232,221,.95)');g.addColorStop(1,'rgba(154,232,221,0)');x.fillStyle=g;x.fillRect(0,0,256,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
+  const glowM=new THREE.MeshBasicMaterial({map:glowTex,transparent:true,depthWrite:false});
+  const glow=(x,z,R)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(R*2,R*2).rotateX(-Math.PI/2),glowM);m.position.set(x,-.55,z);m.renderOrder=-1;scene.add(m);return m};
+
+  /* hub island (approved Blender model) */
+  const picks=[], anchors={};
+  const hubG=new THREE.Group();scene.add(hubG);glow(0,0,30);
+  const dockEnd=B(30.6,-3,0);
+  const hitBox=(go,p,w,h,d)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({visible:false}));m.position.copy(p);m.userData.go=go;scene.add(m);picks.push(m)};
+  hitBox('light',B(3.7,-.2,2.6),4,3,2.4);hitBox('home',B(8.5,1.8,3.2),2.4,3.6,2.4);hitBox('pier',B(-2.5,-6,2.6),1.8,2.6,1.8);
+  anchors.light=B(3.7,-.2,5.0);anchors.home=B(8.5,1.8,5.6);anchors.pier=B(-2.5,-6,4.4);
+  load('hub.glb',g=>{hubG.add(g);document.body.classList.add('ready')});
+
+  /* project islands, in an arc out at sea; each one turns its pier towards the dock */
+  const SPOT={}, R=78, A0=-176, STEP=27;
+  const FILE={papercut:'papercut',voice:'voice',guide:'guide',camp:'camp',talent:'talent',wcc:'chess',toys:'toys'};
+  ISL.forEach((id,n)=>{const a=(A0+n*STEP)*Math.PI/180,x=Math.cos(a)*R,z=Math.sin(a)*R;const rot=Math.atan2(-x,-z);
+    const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);glow(x,z,24);
+    const s=SPOT[id]={x,z,rot,g,pier:new THREE.Vector3()};
+    s.pier=new THREE.Vector3(x+Math.sin(rot)*21,0,z+Math.cos(rot)*21);
+    anchors[id]=new THREE.Vector3(x,11,z);
+    const hit=new THREE.Mesh(new THREE.CylinderGeometry(13,13,8,16),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=3;hit.userData.go=id;g.add(hit);picks.push(hit);
+    s.load=()=>{if(s.loading)return;s.loading=1;load(FILE[id]+'.glb',m=>{g.add(m);const p=m.getObjectByName('PIER');if(p){p.updateWorldMatrix(true,false);const w=new THREE.Vector3();p.getWorldPosition(w);s.pier.set(w.x,0,w.z).add(new THREE.Vector3(Math.sin(rot),0,Math.cos(rot)).multiplyScalar(2.5))}})};
+  });
+  /* load islands nearest-first after the hub, so the dock appears quickly */
+  setTimeout(()=>ISL.forEach((id,n)=>setTimeout(()=>SPOT[id].load(),n*350)),900);
+
+  /* water and seabed */
+  const wg=new THREE.PlaneGeometry(640,640,110,110).rotateX(-Math.PI/2), wp=wg.attributes.position, base=Float32Array.from(wp.array);
+  const wm=new THREE.MeshPhongMaterial({color:0x4fb9cf,transparent:true,opacity:.62,shininess:70,specular:0xcff3ff});
+  const water=new THREE.Mesh(wg,wm);water.position.y=.15;water.receiveShadow=true;scene.add(water);
+  const bed=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x2f8fae}));bed.position.y=-2.4;scene.add(bed);
+
+  /* the captain's boat */
+  const boat=new THREE.Group();scene.add(boat);const hull=new THREE.Group();boat.add(hull);
+  load('boat.glb',g=>hull.add(g));
+  const bhit=new THREE.Mesh(new THREE.BoxGeometry(6,4,3.4),new THREE.MeshBasicMaterial({visible:false}));bhit.position.y=1.5;bhit.userData.go='sail';boat.add(bhit);picks.push(bhit);
+  boat.position.copy(dockEnd);boat.rotation.y=-.66;anchors.sail=new THREE.Vector3();
+
+  /* camera rig */
+  const view={tgt:new THREE.Vector3(8,1,0),dist:62,az:.62,pitch:.74},want={tgt:new THREE.Vector3(8,1,0),dist:62,az:.62,pitch:.74,ox:0,oy:0},off={x:0,y:0};
+  const sideOff=()=>{const open=panel.classList.contains('open');want.ox=open&&innerWidth>=600?-Math.min(472,innerWidth)/2:0;want.oy=open&&innerWidth<600?-innerHeight*.3:(innerWidth<600?-60:-50)};
+  const HUBV={home:[B(8.5,1.8,2.6),26],light:[B(3.7,-.2,2.4),26],pier:[B(-2.5,-6,2.2),24],boat:[B(27,-3,1),36],dock:[B(13,-1,1.5),84]};
+  let at='hub', sailing=null;
+  const fitDist=d=>d*Math.max(1,.95/(innerWidth/innerHeight))**.8;
+  const goView=(p,d,az)=>{want.tgt.copy(p);want.dist=fitDist(d);if(az!==undefined){let da=az-want.az;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;want.az+=da}sideOff()};
+  const sailTo=(target,onDone)=>{
+    const from=boat.position.clone();from.y=0;const pts=[from];const Rr=44;
+    const ang=v=>Math.atan2(v.z,v.x);const to=target==='hub'?dockEnd.clone():SPOT[target].pier.clone();
+    let a0=ang(from),a1=ang(to);let da=a1-a0;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+    const steps=Math.max(2,Math.ceil(Math.abs(da)/.3));for(let k=0;k<=steps;k++){const a=a0+da*k/steps;pts.push(new THREE.Vector3(Math.cos(a)*Rr,0,Math.sin(a)*Rr))}
+    pts.push(to);const curve=new THREE.CatmullRomCurve3(pts,false,'centripetal');const len=curve.getLength();
+    sailing={curve,t:0,dur:RM?0:Math.min(7,Math.max(2.4,len/18)),onDone};
+  };
+  const api={
+    hub(id){if(at!=='hub'){sailTo('hub',()=>{at='hub';const v=HUBV[id];goView(v[0],v[1],.62)});at='going';goView(boat.position,44);return}const v=HUBV[id];goView(v[0],v[1])},
+    home(){if(at!=='hub'){sailTo('hub',()=>{at='hub';goView(HUBV.dock[0],HUBV.dock[1],.62)});at='going';goView(boat.position,48);return}goView(HUBV.dock[0],HUBV.dock[1])},
+    sail(id){const s=SPOT[id];s.load();at='going';sailTo(id,()=>{at=id;goView(new THREE.Vector3(s.x,2,s.z),54,s.rot+.7)});goView(boat.position,44)},
+    overview(){want.tgt.set(0,0,-38);want.dist=fitDist(265);want.az=0;want.pitch=.95;sideOff()},
+    where(){return at==='hub'?'hub':'sea'}
+  };
+  goView(HUBV.dock[0],HUBV.dock[1]);view.tgt.copy(want.tgt);view.dist=want.dist;off.x=want.ox;off.y=want.oy;
+
+  /* input */
+  let drag=null;const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+  const pick=e=>{ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,cam);const h=ray.intersectObjects(picks,false)[0];return h?h.object.userData.go:null};
+  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,az:want.az,pitch:want.pitch,moved:false};cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{if(!drag){if(e.pointerType==='mouse')cv.classList.toggle('hot',!!pick(e));return}const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5){drag.moved=true;cv.classList.add('drag')}want.az=drag.az-dx*.005;want.pitch=Math.max(.42,Math.min(1.25,drag.pitch+dy*.004))});
+  cv.addEventListener('pointerup',e=>{cv.classList.remove('drag');if(drag&&!drag.moved){const g=pick(e);if(g)open(g)}drag=null});
+  const zoom=f=>{want.dist=Math.max(14,Math.min(300,want.dist*f))};
+  cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.1:.9)},{passive:false});
+  $('#zin').onclick=()=>zoom(.8);$('#zout').onclick=()=>zoom(1.25);
+  new MutationObserver(()=>sideOff()).observe(panel,{attributes:true,attributeFilter:['class']});
+
+  /* tags */
+  const TAGS=[['light','前台电脑','RESUME'],['home','自动贩卖机','ABOUT ME'],['pier','邮筒','CONTACT'],['sail','小熊的船','SET SAIL'],...ISL.map(id=>[id,byId[id].name,byId[id].en.split(' ·')[0]])];
+  tagsEl.innerHTML=TAGS.map(([go,b,s])=>`<button class="tag" data-go="${go}" tabindex="-1"><small>${s}</small><b>${b}</b></button>`).join('');
+  const tagEls=[...tagsEl.children], v=new THREE.Vector3();
+  const placeTags=()=>{tagEls.forEach((el,n)=>{const go=TAGS[n][0];if(go==='sail')anchors.sail.set(boat.position.x,5.2,boat.position.z);v.copy(anchors[go]).project(cam);const vis=v.z<1&&v.x>-1.1&&v.x<1.1&&v.y>-1.1&&v.y<1.1;
+    const near=HUBV[go]?at==='hub'||at==='going':true;el.classList.toggle('hide',!vis||(go==='sail'&&!!sailing));el.classList.toggle('dim',!near&&!vis);
+    el.style.transform=`translate(${(v.x+1)/2*innerWidth}px,${(1-v.y)/2*innerHeight}px) translate(-50%,calc(-100% - 8px))`})};
+
+  /* theme */
+  const paint=()=>{const d=dark();hemi.intensity=d?.6:1.5;sun.intensity=d?.7:2.4;sun.color.setHex(d?0xa8c0ff:0xfff0d8);wm.color.setHex(d?0x2a6a80:0x4fb9cf);bed.material.color.setHex(d?0x1d4b5c:0x2f8fae);glowM.opacity=d?.45:1};
+  paint();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paint);new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+  addEventListener('resize',()=>sideOff());
+  let last=performance.now(),T=0;
+  const loop=now=>{
+    const dt=Math.min(.05,(now-last)/1000);last=now;T+=RM?0:dt;
+    if(sailing){sailing.t+=sailing.dur?dt/sailing.dur:1;const u=Math.min(1,sailing.t),e=u<.5?2*u*u:1-(-2*u+2)**2/2,p=sailing.curve.getPointAt(e),tg=sailing.curve.getTangentAt(Math.min(.999,e));boat.position.set(p.x,0,p.z);boat.rotation.y=-Math.atan2(tg.z,tg.x);want.tgt.lerp(new THREE.Vector3(p.x,1,p.z),.08);
+      if(u>=1){const f=sailing.onDone;sailing=null;f&&f()}}
+    boat.position.y=.4+Math.sin(T*2)*.05;hull.rotation.x=Math.sin(T*1.6)*.025;
+    if(!RM){for(let j=0;j<wp.count;j++){const x=base[j*3],z=base[j*3+2];wp.array[j*3+1]=Math.sin(x*.12+T*1.2)*.08+Math.cos(z*.15+T)*.08}wp.needsUpdate=true}
+    const k=RM?1:1-Math.pow(.04,dt);
+    view.tgt.lerp(want.tgt,k);view.dist+=(want.dist-view.dist)*k;view.az+=(want.az-view.az)*k;view.pitch+=(want.pitch-view.pitch)*k;off.x+=(want.ox-off.x)*k;off.y+=(want.oy-off.y)*k;
+    const w=innerWidth,h=innerHeight;r.setSize(w,h,false);cam.aspect=w/h;
+    if(Math.abs(off.x)+Math.abs(off.y)>.5)cam.setViewOffset(w,h,-off.x,-off.y,w,h);else cam.clearViewOffset();cam.updateProjectionMatrix();
+    cam.position.set(view.tgt.x+Math.sin(view.az)*Math.cos(view.pitch)*view.dist,view.tgt.y+Math.sin(view.pitch)*view.dist,view.tgt.z+Math.cos(view.az)*Math.cos(view.pitch)*view.dist);cam.lookAt(view.tgt);
+    const sd=Math.min(80,Math.max(36,view.dist*.6));Object.assign(sun.shadow.camera,{left:-sd,right:sd,top:sd,bottom:-sd});sun.shadow.camera.updateProjectionMatrix();
+    sun.position.set(view.tgt.x+24,view.tgt.y+50,view.tgt.z+20);sun.target.position.copy(view.tgt);
+    placeTags();r.render(scene,cam);requestAnimationFrame(loop)};
+  requestAnimationFrame(loop);
+  return api;
+}
+</script>
+</body>
+</html>
