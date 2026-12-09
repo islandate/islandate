@@ -393,6 +393,19 @@ function world(THREE,GLTFLoader){
   const hitBox=(go,p,w,h,d)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({visible:false}));m.position.copy(p);m.userData.go=go;scene.add(m);picks.push(m)};
   hitBox('light',B(3.7,-.2,2.6),4,3,2.4);hitBox('home',B(8.5,1.8,3.2),2.4,3.6,2.4);hitBox('pier',B(-2.5,-6,2.6),1.8,2.6,1.8);
   anchors.light=B(3.7,-.2,4.3);anchors.home=B(8.5,1.8,4.75);anchors.pier=B(-2.5,-6,3.9);
+  /* the front-desk monitor keeps running the code rain */
+  const mon=(()=>{const c=document.createElement('canvas');c.width=320;c.height=224;const x=c.getContext('2d');
+    const G='01アイウエオカキクケコサシスセソタチツテトナニヌネノ剪纸默筏智引线小岛船长{}<>/=;:+*#'.split(''),fs=14,cols=Math.ceil(c.width/fs);
+    const drops=Array.from({length:cols},()=>Math.random()*-16);x.fillStyle='#020604';x.fillRect(0,0,c.width,c.height);
+    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(.9,.62),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));
+    m.position.copy(B(3.2,-.556,3.48));scene.add(m);
+    let acc=0;const step=dt=>{acc+=dt;if(acc<.07)return;acc=0;
+      x.fillStyle='rgba(2,6,4,.2)';x.fillRect(0,0,c.width,c.height);x.font=fs+'px monospace';
+      for(let i=0;i<cols;i++){const y=drops[i]*fs;x.fillStyle='rgba(215,255,225,.95)';x.fillText(G[(Math.random()*G.length)|0],i*fs,y);
+        x.fillStyle='rgba(60,255,130,.8)';x.fillText(G[(Math.random()*G.length)|0],i*fs,y-fs);drops[i]+=1;if(y>c.height&&Math.random()>.94)drops[i]=Math.random()*-6}
+      tex.needsUpdate=true};
+    for(let k=0;k<30;k++)step(.08);return {step}})();
   load('hub.glb',g=>{hubG.add(g);document.body.classList.add('ready');if(window.INTRO)window.INTRO.ready=true});
 
   /* project islands, in an arc out at sea; each one turns its pier towards the dock */
@@ -444,7 +457,7 @@ function world(THREE,GLTFLoader){
     where(){return at==='hub'?'hub':'sea'}
   };
   /* opening shot: code rain → the front-desk monitor → pull back to stand in front of the café */
-  const CAFE={tgt:HUBV.cafe[0],dist:HUBV.cafe[1],az:innerWidth<600?.12:.3,pitch:innerWidth<600?.42:.2}, MON={tgt:B(3.7,-.2,2.9),dist:2.4,az:0,pitch:.06};
+  const CAFE={tgt:HUBV.cafe[0],dist:HUBV.cafe[1],az:innerWidth<600?.12:.3,pitch:innerWidth<600?.42:.2}, MON={tgt:B(3.2,-.55,3.48),dist:1.25,az:0,pitch:0};
   want.tgt.copy(CAFE.tgt);want.dist=fitDist(CAFE.dist);want.az=CAFE.az;want.pitch=CAFE.pitch;sideOff();
   view.tgt.copy(want.tgt);view.dist=want.dist;view.az=want.az;view.pitch=want.pitch;off.x=want.ox;off.y=want.oy;
   let intro=null;const I=window.INTRO;
@@ -484,6 +497,7 @@ function world(THREE,GLTFLoader){
     const dt=Math.min(.05,(now-last)/1000);last=now;T+=RM?0:dt;
     if(sailing){sailing.t+=sailing.dur?dt/sailing.dur:1;const u=Math.min(1,sailing.t),e=u<.5?2*u*u:1-(-2*u+2)**2/2,p=sailing.curve.getPointAt(e),tg=sailing.curve.getTangentAt(Math.min(.999,e));boat.position.set(p.x,0,p.z);boat.rotation.y=-Math.atan2(tg.z,tg.x);want.tgt.lerp(new THREE.Vector3(p.x,1,p.z),.08);
       if(u>=1){const f=sailing.onDone;sailing=null;f&&f()}}
+    if(!RM)mon.step(dt);
     boat.position.y=.4+Math.sin(T*2)*.05;hull.rotation.x=Math.sin(T*1.6)*.025;
     if(!RM){for(let j=0;j<wp.count;j++){const x=base[j*3],z=base[j*3+2];wp.array[j*3+1]=Math.sin(x*.12+T*1.2)*.08+Math.cos(z*.15+T)*.08}wp.needsUpdate=true}
     const k=RM?1:1-Math.pow(.04,dt);
