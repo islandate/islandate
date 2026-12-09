@@ -39,6 +39,15 @@ button{font:inherit;color:inherit}
 .tag:hover,.tag[aria-current=true]{background:var(--coral);border-color:var(--coral);color:#fff}
 .tag:hover small,.tag[aria-current=true] small{color:#fff}
 .tag:hover::after,.tag[aria-current=true]::after{border-top-color:var(--coral)}
+.tag.ico,.tag.ico:hover{padding:0;min-height:0;border:0;background:none;box-shadow:none}
+.tag.ico::after{display:none}
+.tag.ico .bob{display:flex;align-items:center;height:42px;padding:0 10px;border-radius:21px;background:var(--paper);border:2px solid var(--line);box-shadow:var(--shadow);color:var(--coral);animation:bob 2.6s ease-in-out infinite;transition:background .2s,border-color .2s,color .2s}
+.tag.ico svg{width:20px;height:20px;flex:none}
+.tag.ico b{max-width:0;overflow:hidden;opacity:0;margin-left:0;transition:max-width .3s,opacity .2s,margin .3s;font:400 15px/1 var(--zh)}
+.tag.ico:hover .bob,.tag.ico:focus-visible .bob{background:var(--coral);border-color:var(--coral);color:#fff}
+.tag.ico:hover b,.tag.ico:focus-visible b{max-width:6em;opacity:1;margin-left:6px}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){.tag.ico .bob{animation:none}}
 .tag.hide{opacity:0;pointer-events:none}
 .tag.dim{opacity:.55}
 </style>
@@ -383,7 +392,7 @@ function world(THREE,GLTFLoader){
   const dockEnd=B(30.6,-3,0);
   const hitBox=(go,p,w,h,d)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({visible:false}));m.position.copy(p);m.userData.go=go;scene.add(m);picks.push(m)};
   hitBox('light',B(3.7,-.2,2.6),4,3,2.4);hitBox('home',B(8.5,1.8,3.2),2.4,3.6,2.4);hitBox('pier',B(-2.5,-6,2.6),1.8,2.6,1.8);
-  anchors.light=B(3.7,-.2,5.0);anchors.home=B(8.5,1.8,5.6);anchors.pier=B(-2.5,-6,4.4);
+  anchors.light=B(3.7,-.2,4.3);anchors.home=B(8.5,1.8,4.75);anchors.pier=B(-2.5,-6,3.9);
   load('hub.glb',g=>{hubG.add(g);document.body.classList.add('ready');if(window.INTRO)window.INTRO.ready=true});
 
   /* project islands, in an arc out at sea; each one turns its pier towards the dock */
@@ -458,7 +467,8 @@ function world(THREE,GLTFLoader){
 
   /* tags */
   const TAGS=[['light','前台电脑','RESUME'],['home','自动贩卖机','ABOUT ME'],['pier','邮筒','CONTACT'],['sail','小P的船','SET SAIL'],...ISL.map(id=>[id,byId[id].name,byId[id].en.split(' ·')[0]])];
-  tagsEl.innerHTML=TAGS.map(([go,b,s])=>`<button class="tag" data-go="${go}" tabindex="-1"><small>${s}</small><b>${b}</b></button>`).join('');
+  const ICO={"light": ["简历", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5M9 13h6M9 17h4\"/></svg>"], "home": ["关于我", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8.5 14.5a4.5 4.5 0 0 0 7 0\"/><path d=\"M9 9.5h.01M15 9.5h.01\"/></svg>"], "pier": ["联系我", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"m3 7 9 6 9-6\"/></svg>"], "sail": ["出海看作品", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v14\"/><path d=\"M12 4 5 15h7\"/><path d=\"M3 19c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0\"/></svg>"]};
+  tagsEl.innerHTML=TAGS.map(([go,b,s],n)=>ICO[go]?`<button class="tag ico" data-go="${go}" tabindex="-1" aria-label="${ICO[go][0]}"><span class="bob" style="animation-delay:-${n*.7}s">${ICO[go][1]}<b>${ICO[go][0]}</b></span></button>`:`<button class="tag" data-go="${go}" tabindex="-1"><small>${s}</small><b>${b}</b></button>`).join('');
   const tagEls=[...tagsEl.children], v=new THREE.Vector3();
   const placeTags=()=>{tagEls.forEach((el,n)=>{const go=TAGS[n][0];if(go==='sail')anchors.sail.set(boat.position.x,5.2,boat.position.z);v.copy(anchors[go]).project(cam);const vis=v.z<1&&v.x>-1.1&&v.x<1.1&&v.y>-1.1&&v.y<1.1;
     const near=HUBV[go]?at==='hub'||at==='going':true;el.classList.toggle('hide',!vis||(go==='sail'&&!!sailing));el.classList.toggle('dim',!near&&!vis);
