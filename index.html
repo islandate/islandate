@@ -61,8 +61,8 @@ button{font:inherit;color:inherit}
 <section class="talk" id="talk" aria-live="polite">
   <span class="who">小熊船长</span>
   <button class="x" id="talkx" aria-label="收起对话">✕</button>
-  <h1 id="talkh">欢迎来到彭璐的小岛！</h1>
-  <p id="talkp">她做过游戏社区、心理健康 App 的增长，在 Google 做了三年半开发者品牌和 AI 广告产品。前台电脑里是她的简历，自动贩卖机里是关于她的故事，想看作品就跟我坐船出海。</p>
+  <h1 id="talkh">嗨，欢迎上岛！</h1>
+  <p id="talkp">我是这里的船长，今天我来带路。这座岛的主人叫彭璐，做过游戏社区和心理健康 App 的增长，在 Google 待了三年半，做开发者品牌，也做 AI 广告产品。先在岛上转转吧：咖啡屋前台的电脑里存着她的简历，自动贩卖机投一枚硬币，会掉出她的故事。想看她的作品就上我的船，附近七座小岛，每座都是一个作品。</p>
   <div class="choices" id="choices">
     <button class="btn main" data-go="sail">坐船看作品</button>
     <button class="btn" data-go="quick">赶时间？30 秒速览</button>
@@ -304,7 +304,7 @@ const open=(id,fromHash)=>{
 };
 const dest=()=>{show('sail',`<h2>要开去哪座岛？</h2><p class="role">每座岛是一个作品。选一个，小熊船长马上开船。</p><ul class="dest">${ISL.map((id,n)=>`<li><button data-go="${id}"><i>${n+1}</i><span><b>${byId[id].name}</b><span>${BLURB[id]}</span></span><span aria-hidden="true">→</span></button></li>`).join('')}</ul>`,'DOCK · DEPARTURES');api&&api.where()==='hub'&&api.hub('boat')};
 const shut=()=>{panel.classList.remove('open');cur=null;mark(null);history.replaceState(null,'',location.pathname+location.search)};
-const dock=()=>{shut();api&&api.home();setTalk('欢迎回到码头！','前台电脑里是简历，自动贩卖机里是关于她的故事，邮筒可以给她写信。想看作品，就跟我坐船出海。',[['sail','坐船看作品',1],['quick','30 秒速览'],['home','贩卖机：关于我'],['light','前台电脑：简历'],['pier','邮筒：联系我']]);mark('dock')};
+const dock=()=>{shut();api&&api.home();setTalk('欢迎回到码头！','逛累了吗？简历还在前台电脑里，故事在贩卖机里，想给她写信就投进邮筒。还有没去过的岛，随时可以再出海。',[['sail','坐船看作品',1],['quick','30 秒速览'],['home','贩卖机：关于我'],['light','前台电脑：简历'],['pier','邮筒：联系我']]);mark('dock')};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();open(b.dataset.go)}});
 $('#close').onclick=()=>{shut();if(api&&api.where()!=='hub')setTalk('要回码头吗？','也可以接着去下一座岛，或者在这里四处看看。',[['dock','回码头',1],['sail','换一座岛']]);else dock()};
 $('#talkx').onclick=()=>talk.classList.add('off');
