@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>彭璐 Lu Peng · 小岛作品集</title>
+<title>Lu's Island</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>🐻‍❄️</text></svg>">
+<meta property="og:title" content="Lu's Island · 彭璐的作品集">
+<meta name="description" content="彭璐（Lu Peng）的作品集小岛：非遗剪纸 × AI、AI 社会公益、出海广告主训练营等项目。">
 <meta name="claude:search" content="一个用 three.js 做的 3D 卡通小岛作品集，风格温暖圆润、粉彩配色。访客从小岛码头进入：前台电脑里是简历，自动贩卖机里是关于我，邮筒用来联系；码头的小船由一只小北极熊驾驶，能开往五座作品岛，每座岛上有对应项目的地标，旁边展开介绍、截图和链接。像一个可以逛的岛屿生活游戏，也是一份可交互的个人简历。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=ZCOOL+KuaiLe&display=swap">
@@ -184,6 +187,10 @@ body.intro .talk,body.intro .tags,body.intro .nav,body.intro .ctl{opacity:0!impo
 .nextstop small{display:block;font:800 10px/1.4 var(--en);opacity:.85;letter-spacing:.04em}
 .nextstop b{font:400 19px/1.2 var(--zh)}
 @media(max-width:600px){.panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:60svh;transform:translateY(110%);padding:0 18px 24px;border-radius:24px}.panel.open{transform:none}}
+.brand{position:fixed;left:max(2.5vw,12px);top:max(2.5vw,12px);z-index:3;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 10px;border-radius:22px;background:var(--paper);border:2px solid var(--line);box-shadow:var(--shadow);font:400 18px/1 var(--zh);color:var(--ink);cursor:pointer;transition:opacity .8s}
+.brand i{font-style:normal;font-size:22px}
+body.intro .brand{opacity:0;pointer-events:none}
+@media(max-width:600px){body:has(.panel.open) .brand{display:none}.brand{height:40px;font-size:16px}}
 .ctl{position:fixed;right:max(2.5vw,12px);top:max(2.5vw,12px);z-index:3;display:flex;gap:8px}
 .ctl .sq{box-shadow:0 4px 14px rgba(60,80,90,.14)}
 @media(max-width:600px){body:has(.panel.open) .ctl{display:none}}
@@ -200,6 +207,7 @@ body.intro .talk,body.intro .tags,body.intro .nav,body.intro .ctl{opacity:0!impo
   </div>
   <div id="pbody"></div>
 </aside>
+<button class="brand" data-go="dock" aria-label="Lu's Island，回到码头"><i aria-hidden="true">🐻‍❄️</i>Lu's Island</button>
 <div class="ctl"><button class="sq" id="zin" aria-label="拉近">+</button><button class="sq" id="zout" aria-label="拉远">−</button></div>
 <p class="oops" id="oops">这台设备画不出 3D 小岛，可以直接点下面的按钮看内容。</p>
 
