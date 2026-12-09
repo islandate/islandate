@@ -104,8 +104,8 @@ body.intro .talk,body.intro .tags,body.intro .nav,body.intro .ctl{opacity:0!impo
   <div class="choices" id="choices">
     <button class="btn main" data-go="sail">坐船看作品</button>
     <button class="btn" data-go="quick">赶时间？30 秒速览</button>
-    <button class="btn" data-go="home">贩卖机：关于我</button>
-    <button class="btn" data-go="light">前台电脑：简历</button>
+    <button class="btn" data-go="home">关于我</button>
+    <button class="btn" data-go="light">简历</button>
   </div>
 </section>
 
@@ -344,7 +344,7 @@ const open=(id,fromHash)=>{
 };
 const dest=()=>{show('sail',`<h2>要开去哪座岛？</h2><p class="role">每座岛是一个作品。选一个，小P马上开船。</p><ul class="dest">${ISL.map((id,n)=>`<li><button data-go="${id}"><i>${n+1}</i><span><b>${byId[id].name}</b><span>${BLURB[id]}</span></span><span aria-hidden="true">→</span></button></li>`).join('')}</ul>`,'DOCK · DEPARTURES');api&&api.where()==='hub'&&api.hub('boat')};
 const shut=()=>{panel.classList.remove('open');cur=null;mark(null);history.replaceState(null,'',location.pathname+location.search)};
-const dock=()=>{shut();api&&api.home();setTalk('欢迎回到码头！','逛累了吗？简历还在前台电脑里，故事在贩卖机里，想给她写信就投进邮筒。还有没去过的岛，随时可以再出海。',[['sail','坐船看作品',1],['quick','30 秒速览'],['home','贩卖机：关于我'],['light','前台电脑：简历'],['pier','邮筒：联系我']]);mark('dock')};
+const dock=()=>{shut();api&&api.home();setTalk('欢迎回到码头！','逛累了吗？简历还在前台电脑里，故事在贩卖机里，想给她写信就投进邮筒。还有没去过的岛，随时可以再出海。',[['sail','坐船看作品',1],['quick','30 秒速览'],['home','关于我'],['light','简历'],['pier','联系我']]);mark('dock')};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();open(b.dataset.go)}});
 $('#close').onclick=()=>{shut();if(api&&api.where()!=='hub')setTalk('要回码头吗？','也可以接着去下一座岛，或者在这里四处看看。',[['dock','回码头',1],['sail','换一座岛']]);else dock()};
 $('#talkx').onclick=()=>talk.classList.add('off');
