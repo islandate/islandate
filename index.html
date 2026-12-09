@@ -59,10 +59,10 @@ button{font:inherit;color:inherit}
 @media(max-width:600px){.talk{padding:20px 18px 14px;bottom:72px;border-radius:22px}.talk p{font-size:14px}}
 </style>
 <section class="talk" id="talk" aria-live="polite">
-  <span class="who">小熊船长</span>
+  <span class="who">船长小P</span>
   <button class="x" id="talkx" aria-label="收起对话">✕</button>
   <h1 id="talkh">嗨，欢迎上岛！</h1>
-  <p id="talkp">我是这里的船长，今天我来带路。这座岛的主人叫彭璐，做过游戏社区和心理健康 App 的增长，在 Google 待了三年半，做开发者品牌，也做 AI 广告产品。先在岛上转转吧：咖啡屋前台的电脑里存着她的简历，自动贩卖机投一枚硬币，会掉出她的故事。想看她的作品就上我的船，附近七座小岛，每座都是一个作品。</p>
+  <p id="talkp">我是船长小P。这片海上的岛，是彭璐一座一座做出来的：每做完一个项目，海上就多一座岛。有大会展台上的剪纸，有陪视障跑者的引导线，有帮出海广告主的训练营，也有下班后给家人做的桌游。先在码头转转吧：咖啡屋前台的电脑里存着她的简历，自动贩卖机投一枚硬币，会掉出她的故事。想去看那些岛，就上我的船。</p>
   <div class="choices" id="choices">
     <button class="btn main" data-go="sail">坐船看作品</button>
     <button class="btn" data-go="quick">赶时间？30 秒速览</button>
@@ -302,7 +302,7 @@ const open=(id,fromHash)=>{
   if(!fromHash&&location.hash.slice(1)!==id)history.replaceState(null,'','#'+id);
   api&&(ISL.includes(id)?api.sail(id):api.hub(id));
 };
-const dest=()=>{show('sail',`<h2>要开去哪座岛？</h2><p class="role">每座岛是一个作品。选一个，小熊船长马上开船。</p><ul class="dest">${ISL.map((id,n)=>`<li><button data-go="${id}"><i>${n+1}</i><span><b>${byId[id].name}</b><span>${BLURB[id]}</span></span><span aria-hidden="true">→</span></button></li>`).join('')}</ul>`,'DOCK · DEPARTURES');api&&api.where()==='hub'&&api.hub('boat')};
+const dest=()=>{show('sail',`<h2>要开去哪座岛？</h2><p class="role">每座岛是一个作品。选一个，小P马上开船。</p><ul class="dest">${ISL.map((id,n)=>`<li><button data-go="${id}"><i>${n+1}</i><span><b>${byId[id].name}</b><span>${BLURB[id]}</span></span><span aria-hidden="true">→</span></button></li>`).join('')}</ul>`,'DOCK · DEPARTURES');api&&api.where()==='hub'&&api.hub('boat')};
 const shut=()=>{panel.classList.remove('open');cur=null;mark(null);history.replaceState(null,'',location.pathname+location.search)};
 const dock=()=>{shut();api&&api.home();setTalk('欢迎回到码头！','逛累了吗？简历还在前台电脑里，故事在贩卖机里，想给她写信就投进邮筒。还有没去过的岛，随时可以再出海。',[['sail','坐船看作品',1],['quick','30 秒速览'],['home','贩卖机：关于我'],['light','前台电脑：简历'],['pier','邮筒：联系我']]);mark('dock')};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();open(b.dataset.go)}});
@@ -417,7 +417,7 @@ function world(THREE,GLTFLoader){
   new MutationObserver(()=>sideOff()).observe(panel,{attributes:true,attributeFilter:['class']});
 
   /* tags */
-  const TAGS=[['light','前台电脑','RESUME'],['home','自动贩卖机','ABOUT ME'],['pier','邮筒','CONTACT'],['sail','小熊的船','SET SAIL'],...ISL.map(id=>[id,byId[id].name,byId[id].en.split(' ·')[0]])];
+  const TAGS=[['light','前台电脑','RESUME'],['home','自动贩卖机','ABOUT ME'],['pier','邮筒','CONTACT'],['sail','小P的船','SET SAIL'],...ISL.map(id=>[id,byId[id].name,byId[id].en.split(' ·')[0]])];
   tagsEl.innerHTML=TAGS.map(([go,b,s])=>`<button class="tag" data-go="${go}" tabindex="-1"><small>${s}</small><b>${b}</b></button>`).join('');
   const tagEls=[...tagsEl.children], v=new THREE.Vector3();
   const placeTags=()=>{tagEls.forEach((el,n)=>{const go=TAGS[n][0];if(go==='sail')anchors.sail.set(boat.position.x,5.2,boat.position.z);v.copy(anchors[go]).project(cam);const vis=v.z<1&&v.x>-1.1&&v.x<1.1&&v.y>-1.1&&v.y<1.1;
