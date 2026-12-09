@@ -414,7 +414,7 @@ function world(THREE,GLTFLoader){
         x.fillStyle='rgba(60,255,130,.8)';x.fillText(G[(Math.random()*G.length)|0],i*fs,y-fs);drops[i]+=1;if(y>c.height&&Math.random()>.94)drops[i]=Math.random()*-6}
       tex.needsUpdate=true};
     for(let k=0;k<30;k++)step(.08);return {step}})();
-  load('hub.glb',g=>{hubG.add(g);document.body.classList.add('ready');if(window.INTRO)window.INTRO.ready=true});
+  load('hub.glb',g=>{hubG.add(g);collectGlow&&collectGlow(g);skyUpdate&&skyUpdate();document.body.classList.add('ready');if(window.INTRO)window.INTRO.ready=true});
 
   /* project islands, in an arc out at sea; each one turns its pier towards the dock */
   const SPOT={}, R=78, A0=-176, STEP=27;
@@ -425,7 +425,7 @@ function world(THREE,GLTFLoader){
     s.pier=new THREE.Vector3(x+Math.sin(rot)*21,0,z+Math.cos(rot)*21);
     anchors[id]=new THREE.Vector3(x,11,z);
     const hit=new THREE.Mesh(new THREE.CylinderGeometry(13,13,8,16),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=3;hit.userData.go=id;g.add(hit);picks.push(hit);
-    s.load=()=>{if(s.loading)return;s.loading=1;load(FILE[id]+'.glb',m=>{g.add(m);const p=m.getObjectByName('PIER');if(p){p.updateWorldMatrix(true,false);const w=new THREE.Vector3();p.getWorldPosition(w);s.pier.set(w.x,0,w.z).add(new THREE.Vector3(Math.sin(rot),0,Math.cos(rot)).multiplyScalar(2.5))}})};
+    s.load=()=>{if(s.loading)return;s.loading=1;load(FILE[id]+'.glb',m=>{g.add(m);collectGlow(m);skyUpdate();const p=m.getObjectByName('PIER');if(p){p.updateWorldMatrix(true,false);const w=new THREE.Vector3();p.getWorldPosition(w);s.pier.set(w.x,0,w.z).add(new THREE.Vector3(Math.sin(rot),0,Math.cos(rot)).multiplyScalar(2.5))}})};
   });
   /* load islands nearest-first after the hub, so the dock appears quickly */
   setTimeout(()=>ISL.forEach((id,n)=>setTimeout(()=>SPOT[id].load(),n*350)),900);
@@ -445,7 +445,7 @@ function world(THREE,GLTFLoader){
   /* camera rig */
   const view={tgt:new THREE.Vector3(8,1,0),dist:62,az:.62,pitch:.74},want={tgt:new THREE.Vector3(8,1,0),dist:62,az:.62,pitch:.74,ox:0,oy:0},off={x:0,y:0};
   const sideOff=()=>{const open=panel.classList.contains('open');want.ox=open&&innerWidth>=600?-Math.min(472,innerWidth)/2:0;want.oy=open&&innerWidth<600?-innerHeight*.3:(innerWidth<600?-60:-50)};
-  const HUBV={home:[B(8.5,1.8,2.6),26],light:[B(3.7,-.2,2.4),26],pier:[B(-2.5,-6,2.2),24],boat:[B(27,-3,1),36],dock:[B(13,-1,1.5),84],cafe:[B(3.6,1.2,2.4),17]};
+  const HUBV={home:[B(8.5,1.8,2.6),26],light:[B(3.7,-.2,2.4),26],pier:[B(-2.5,-6,2.2),24],boat:[B(27,-3,1),36],dock:[B(13,-1,1.5),84],cafe:[B(3.6,1.2,3.6),17]};
   let at='hub', sailing=null;
   const fitDist=d=>d*Math.max(1,.95/(innerWidth/innerHeight))**.8;
   const goView=(p,d,az)=>{want.tgt.copy(p);want.dist=fitDist(d);if(az!==undefined){let da=az-want.az;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;want.az+=da}sideOff()};
@@ -465,7 +465,7 @@ function world(THREE,GLTFLoader){
     where(){return at==='hub'?'hub':'sea'}
   };
   /* opening shot: code rain → the front-desk monitor → pull back to stand in front of the café */
-  const CAFE={tgt:HUBV.cafe[0],dist:HUBV.cafe[1],az:innerWidth<600?.12:.3,pitch:innerWidth<600?.42:.2}, MON={tgt:B(3.2,-.55,3.48),dist:1.25,az:0,pitch:0};
+  const CAFE={tgt:HUBV.cafe[0],dist:HUBV.cafe[1],az:innerWidth<600?.12:.3,pitch:innerWidth<600?.36:.1}, MON={tgt:B(3.2,-.55,3.48),dist:1.25,az:0,pitch:0};
   want.tgt.copy(CAFE.tgt);want.dist=fitDist(CAFE.dist);want.az=CAFE.az;want.pitch=CAFE.pitch;sideOff();
   view.tgt.copy(want.tgt);view.dist=want.dist;view.az=want.az;view.pitch=want.pitch;off.x=want.ox;off.y=want.oy;
   let intro=null;const I=window.INTRO;
@@ -496,8 +496,47 @@ function world(THREE,GLTFLoader){
     el.style.transform=`translate(${(v.x+1)/2*innerWidth}px,${(1-v.y)/2*innerHeight}px) translate(-50%,calc(-100% - 8px))`})};
 
   /* theme */
-  const paint=()=>{const d=dark();hemi.intensity=d?.6:1.5;sun.intensity=d?.7:2.4;sun.color.setHex(d?0xa8c0ff:0xfff0d8);wm.color.setHex(d?0x2a6a80:0x4fb9cf);bed.material.color.setHex(d?0x1d4b5c:0x2f8fae);glowM.opacity=d?.45:1};
-  paint();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paint);new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  /* sky: dome + clouds + sun/moon/stars, following the visitor's local clock (?t=21 to preview an hour) */
+  const C=h=>new THREE.Color(h);
+  const domeU={top:{value:C(0x5bb8e8)},hor:{value:C(0xd6f1f6)}};
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(950,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:domeU,
+    vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform vec3 top,hor;varying vec3 p;void main(){float t=pow(clamp(p.y,0.,1.),.55);gl_FragColor=vec4(mix(hor,top,t),1.);}'}));
+  scene.add(dome);scene.fog=new THREE.Fog(0xd6f1f6,320,930);
+  const disc=(r,c)=>{const m=new THREE.Mesh(new THREE.CircleGeometry(r,40),new THREE.MeshBasicMaterial({color:c,fog:false,transparent:true}));scene.add(m);return m};
+  const sunDisc=disc(26,0xfff3c4), moonDisc=disc(16,0xf4f1e6);
+  const starG=new THREE.BufferGeometry(),sp=[];for(let i=0;i<700;i++){const u=Math.random()*Math.PI*2,v=Math.acos(Math.random()*.95);sp.push(Math.sin(v)*Math.cos(u)*900,Math.cos(v)*900,Math.sin(v)*Math.sin(u)*900)}
+  starG.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+  const stars=new THREE.Points(starG,new THREE.PointsMaterial({color:0xffffff,size:2.2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}));scene.add(stars);
+  /* puffy low-poly clouds drifting around the archipelago */
+  const cloudM=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x8899aa,emissiveIntensity:.25});
+  const clouds=new THREE.Group();scene.add(clouds);
+  for(let i=0;i<28;i++){const near=i>=22;const g=new THREE.Group();const n=4+(Math.random()*4|0);
+    for(let k=0;k<n;k++){const r=4+Math.random()*5;const b=new THREE.Mesh(new THREE.IcosahedronGeometry(r,2),cloudM);b.position.set((k-n/2)*r*1.1+Math.random()*3,Math.random()*3,Math.random()*5-2.5);b.scale.y=.62;g.add(b)}
+    const a=near?(-160+(i-22)*28+Math.random()*10)*Math.PI/180:Math.random()*Math.PI*2,R=near?40+Math.random()*30:i<8?120+Math.random()*90:260+Math.random()*260;g.position.set(Math.cos(a)*R,near?24+Math.random()*6:i<8?32+Math.random()*16:55+Math.random()*70,Math.sin(a)*R-30);
+    const s=near?.45+Math.random()*.25:i<8?.8+Math.random()*.5:1.4+Math.random()*1.4;g.scale.setScalar(s);g.rotation.y=Math.random()*3;g.userData.v=.004+Math.random()*.006;clouds.add(g)}
+  const nightMats=[];const collectGlow=root=>root.traverse(o=>{if(o.isMesh)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.emissive&&m.emissive.getHex()>0&&!nightMats.includes(m)){m.userData.e0=m.emissiveIntensity;nightMats.push(m)}})});
+  const PAL={day:[0x5bb8e8,0xd6f1f6],dusk:[0x4a5d9e,0xf6b07a],night:[0x0a1430,0x1c3354]};
+  const ovr=+new URLSearchParams(location.search).get('t');
+  const mixC=(a,b,t)=>C(a).lerp(C(b),t);
+  let skyState={day:1};
+  const skyUpdate=()=>{const now=new Date();const h=isNaN(ovr)||!location.search.includes('t=')?now.getHours()+now.getMinutes()/60:ovr;
+    const ph=THREE.MathUtils.clamp((h-6)/13.5,-.5,1.5)*Math.PI, el=h<4||h>21.5?-1:Math.sin(ph);   // sun up roughly 06:00–19:30
+    const day=THREE.MathUtils.smoothstep(el,-.12,.3), dusk=Math.exp(-Math.pow(el/.2,2));
+    const top=mixC(PAL.night[0],PAL.day[0],day).lerp(C(PAL.dusk[0]),dusk*.6), hor=mixC(PAL.night[1],PAL.day[1],day).lerp(C(PAL.dusk[1]),dusk*.75);
+    domeU.top.value.copy(top);domeU.hor.value.copy(hor);scene.fog.color.copy(hor);
+    const az=ph-Math.PI/2; const dir=new THREE.Vector3(Math.cos(ph)*-.85,Math.max(.05,el),-.5).normalize();
+    sunDisc.position.copy(dir).multiplyScalar(880);sunDisc.lookAt(0,0,0);sunDisc.material.opacity=THREE.MathUtils.clamp(el*6+.3,0,1);sunDisc.material.color.copy(mixC(0xffb36b,0xfff3c4,THREE.MathUtils.clamp(el*3,0,1)));
+    const mdir=new THREE.Vector3(Math.cos(ph)*.85,Math.max(.12,-el),-.45).normalize();moonDisc.position.copy(mdir).multiplyScalar(880);moonDisc.lookAt(0,0,0);moonDisc.material.opacity=1-day;
+    stars.material.opacity=Math.pow(1-day,2)*.9;
+    const L=day>.02?dir:mdir;skyState={day,dusk,L};
+    sun.intensity=2.4*day+.7*(1-day);sun.color.copy(mixC(0x9fb6ff,0xfff0d8,day)).lerp(C(0xffb27a),dusk*.5);
+    hemi.intensity=.75+.75*day;hemi.color.copy(mixC(0x6d82b8,0xfff6e8,day));hemi.groundColor.copy(mixC(0x1d3346,0x8fb8b0,day));
+    wm.color.copy(mixC(0x1d4b6a,0x4fb9cf,day));bed.material.color.copy(mixC(0x0f2c40,0x2f8fae,day));glowM.opacity=.4+.6*day;
+    cloudM.color.copy(mixC(0x56657e,0xffffff,day)).lerp(C(0xffd2b0),dusk*.45);cloudM.emissive.copy(mixC(0x101826,0x8899aa,day));
+    nightMats.forEach(m=>m.emissiveIntensity=(m.userData.e0||1)*(1+2.2*(1-day)));
+    document.body.style.background='#'+hor.getHexString()};
+  skyUpdate();setInterval(skyUpdate,30000);
 
   addEventListener('resize',()=>sideOff());
   let last=performance.now(),T=0;
@@ -517,7 +556,8 @@ function world(THREE,GLTFLoader){
     if(Math.abs(off.x)+Math.abs(off.y)>.5)cam.setViewOffset(w,h,-off.x,-off.y,w,h);else cam.clearViewOffset();cam.updateProjectionMatrix();
     cam.position.set(view.tgt.x+Math.sin(view.az)*Math.cos(view.pitch)*view.dist,view.tgt.y+Math.sin(view.pitch)*view.dist,view.tgt.z+Math.cos(view.az)*Math.cos(view.pitch)*view.dist);cam.lookAt(view.tgt);
     const sd=Math.min(80,Math.max(36,view.dist*.6));Object.assign(sun.shadow.camera,{left:-sd,right:sd,top:sd,bottom:-sd});sun.shadow.camera.updateProjectionMatrix();
-    sun.position.set(view.tgt.x+24,view.tgt.y+50,view.tgt.z+20);sun.target.position.copy(view.tgt);
+    sun.position.copy(skyState.L||new THREE.Vector3(.4,.8,.35)).multiplyScalar(60).add(view.tgt);
+    clouds.children.forEach(c=>{const r=Math.hypot(c.position.x,c.position.z+30),a=Math.atan2(c.position.z+30,c.position.x)+c.userData.v*dt;c.position.x=Math.cos(a)*r;c.position.z=Math.sin(a)*r-30});dome.position.copy(cam.position);sun.target.position.copy(view.tgt);
     placeTags();r.render(scene,cam);requestAnimationFrame(loop)};
   requestAnimationFrame(loop);
   return api;
