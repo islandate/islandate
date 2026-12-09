@@ -43,6 +43,35 @@ button{font:inherit;color:inherit}
 .tag.dim{opacity:.55}
 </style>
 <canvas id="scene" aria-hidden="true"></canvas>
+<style>
+#rain{position:fixed;inset:0;z-index:20;background:#020604;transition:opacity 1.4s ease;cursor:pointer}
+#rain.fade{opacity:0;pointer-events:none}
+#rainskip{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:21;font:600 12px/1 var(--en);letter-spacing:.2em;color:rgba(140,255,170,.6);transition:opacity .6s;pointer-events:none}
+body.intro .talk,body.intro .tags,body.intro .nav,body.intro .ctl{opacity:0!important;pointer-events:none}
+.tags,.nav,.ctl{transition:opacity .8s}
+</style>
+<canvas id="rain" aria-label="点击跳过开场"></canvas><div id="rainskip">CLICK TO SKIP</div>
+<script>
+(()=>{const rm=matchMedia('(prefers-reduced-motion: reduce)').matches,h=location.hash.slice(1);
+  const rc=document.getElementById('rain'),sk=document.getElementById('rainskip');
+  if(rm||h){rc.remove();sk.remove();window.INTRO=null;return}
+  document.body.classList.add('intro');
+  const x=rc.getContext('2d'),G='01アイウエオカキクケコサシスセソタチツテトナニヌネノ剪纸默筏智引线小岛船长{}<>/=;:+*#'.split('');
+  let W,H,cols,drops,fs;const size=()=>{const d=Math.min(devicePixelRatio||1,2);W=rc.width=innerWidth*d;H=rc.height=innerHeight*d;fs=Math.round((innerWidth<600?14:17)*d);cols=Math.ceil(W/fs);drops=Array.from({length:cols},()=>Math.random()*-H/fs)};size();addEventListener('resize',size);
+  let last=0,run=true;const t0=performance.now();
+  const draw=now=>{if(!run)return;requestAnimationFrame(draw);if(now-last<45)return;last=now;
+    x.fillStyle='rgba(2,6,4,.16)';x.fillRect(0,0,W,H);x.font=fs+'px "Nunito",monospace';
+    for(let i=0;i<cols;i++){const y=drops[i]*fs;const c=G[(Math.random()*G.length)|0];
+      x.fillStyle='rgba(215,255,225,.95)';x.fillText(c,i*fs,y);
+      x.fillStyle='rgba(60,255,130,.75)';x.fillText(G[(Math.random()*G.length)|0],i*fs,y-fs);
+      drops[i]+=1;if(y>H&&Math.random()>.975)drops[i]=Math.random()*-20}};
+  requestAnimationFrame(draw);
+  const I=window.INTRO={t0,ready:false,skipped:false,go:null,
+    fade(){rc.classList.add('fade');sk.style.opacity=0;setTimeout(()=>{run=false;rc.remove();sk.remove()},1500)}};
+  rc.addEventListener('click',()=>{I.skipped=true;I.go&&I.go()});
+  addEventListener('keydown',e=>{if(e.key==='Escape'||e.key===' '){I.skipped=true;I.go&&I.go()}});
+})();
+</script>
 <div class="tags" id="tags"></div>
 
 <style>
@@ -320,7 +349,7 @@ try{
   const THREE=await import('three');
   const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
   api=world(THREE,GLTFLoader);
-}catch(err){console.warn(err);$('#oops').style.display='block';tagsEl.style.display='none';$('.ctl').style.display='none'}
+}catch(err){console.warn(err);if(window.INTRO){window.INTRO.fade();document.body.classList.remove('intro')}$('#oops').style.display='block';tagsEl.style.display='none';$('.ctl').style.display='none'}
 const h0=location.hash.slice(1);if(byId[h0]||h0==='quick')open(h0,true);
 
 function world(THREE,GLTFLoader){
@@ -355,7 +384,7 @@ function world(THREE,GLTFLoader){
   const hitBox=(go,p,w,h,d)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({visible:false}));m.position.copy(p);m.userData.go=go;scene.add(m);picks.push(m)};
   hitBox('light',B(3.7,-.2,2.6),4,3,2.4);hitBox('home',B(8.5,1.8,3.2),2.4,3.6,2.4);hitBox('pier',B(-2.5,-6,2.6),1.8,2.6,1.8);
   anchors.light=B(3.7,-.2,5.0);anchors.home=B(8.5,1.8,5.6);anchors.pier=B(-2.5,-6,4.4);
-  load('hub.glb',g=>{hubG.add(g);document.body.classList.add('ready')});
+  load('hub.glb',g=>{hubG.add(g);document.body.classList.add('ready');if(window.INTRO)window.INTRO.ready=true});
 
   /* project islands, in an arc out at sea; each one turns its pier towards the dock */
   const SPOT={}, R=78, A0=-176, STEP=27;
@@ -386,7 +415,7 @@ function world(THREE,GLTFLoader){
   /* camera rig */
   const view={tgt:new THREE.Vector3(8,1,0),dist:62,az:.62,pitch:.74},want={tgt:new THREE.Vector3(8,1,0),dist:62,az:.62,pitch:.74,ox:0,oy:0},off={x:0,y:0};
   const sideOff=()=>{const open=panel.classList.contains('open');want.ox=open&&innerWidth>=600?-Math.min(472,innerWidth)/2:0;want.oy=open&&innerWidth<600?-innerHeight*.3:(innerWidth<600?-60:-50)};
-  const HUBV={home:[B(8.5,1.8,2.6),26],light:[B(3.7,-.2,2.4),26],pier:[B(-2.5,-6,2.2),24],boat:[B(27,-3,1),36],dock:[B(13,-1,1.5),84]};
+  const HUBV={home:[B(8.5,1.8,2.6),26],light:[B(3.7,-.2,2.4),26],pier:[B(-2.5,-6,2.2),24],boat:[B(27,-3,1),36],dock:[B(13,-1,1.5),84],cafe:[B(3.6,1.2,2.4),17]};
   let at='hub', sailing=null;
   const fitDist=d=>d*Math.max(1,.95/(innerWidth/innerHeight))**.8;
   const goView=(p,d,az)=>{want.tgt.copy(p);want.dist=fitDist(d);if(az!==undefined){let da=az-want.az;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;want.az+=da}sideOff()};
@@ -405,7 +434,16 @@ function world(THREE,GLTFLoader){
     overview(){want.tgt.set(0,0,-38);want.dist=fitDist(265);want.az=0;want.pitch=.95;sideOff()},
     where(){return at==='hub'?'hub':'sea'}
   };
-  goView(HUBV.dock[0],HUBV.dock[1]);view.tgt.copy(want.tgt);view.dist=want.dist;off.x=want.ox;off.y=want.oy;
+  /* opening shot: code rain → the front-desk monitor → pull back to stand in front of the café */
+  const CAFE={tgt:HUBV.cafe[0],dist:HUBV.cafe[1],az:innerWidth<600?.12:.3,pitch:innerWidth<600?.42:.2}, MON={tgt:B(3.7,-.2,2.9),dist:2.4,az:0,pitch:.06};
+  want.tgt.copy(CAFE.tgt);want.dist=fitDist(CAFE.dist);want.az=CAFE.az;want.pitch=CAFE.pitch;sideOff();
+  view.tgt.copy(want.tgt);view.dist=want.dist;view.az=want.az;view.pitch=want.pitch;off.x=want.ox;off.y=want.oy;
+  let intro=null;const I=window.INTRO;
+  if(I){view.tgt.copy(MON.tgt);view.dist=MON.dist;view.az=MON.az;view.pitch=MON.pitch;
+    const begin=()=>{if(intro)return;intro={t:I.skipped?2.6:0};I.fade()};
+    I.go=begin;
+    const tryGo=()=>{if(I.ready&&performance.now()-I.t0>2200)begin();else if(!intro)setTimeout(tryGo,150)};tryGo();
+    setTimeout(begin,9000);}
 
   /* input */
   let drag=null;const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
@@ -439,7 +477,10 @@ function world(THREE,GLTFLoader){
     boat.position.y=.4+Math.sin(T*2)*.05;hull.rotation.x=Math.sin(T*1.6)*.025;
     if(!RM){for(let j=0;j<wp.count;j++){const x=base[j*3],z=base[j*3+2];wp.array[j*3+1]=Math.sin(x*.12+T*1.2)*.08+Math.cos(z*.15+T)*.08}wp.needsUpdate=true}
     const k=RM?1:1-Math.pow(.04,dt);
-    view.tgt.lerp(want.tgt,k);view.dist+=(want.dist-view.dist)*k;view.az+=(want.az-view.az)*k;view.pitch+=(want.pitch-view.pitch)*k;off.x+=(want.ox-off.x)*k;off.y+=(want.oy-off.y)*k;
+    if(intro){intro.t+=dt;const u=Math.min(1,intro.t/3.6),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+      view.tgt.lerpVectors(MON.tgt,want.tgt,e);view.dist=MON.dist+(want.dist-MON.dist)*e;view.az=MON.az+(want.az-MON.az)*e;view.pitch=MON.pitch+(want.pitch-MON.pitch)*e;off.x=want.ox*e;off.y=want.oy*e;
+      if(u>=1){intro=null;document.body.classList.remove('intro')}}
+    else{view.tgt.lerp(want.tgt,k);view.dist+=(want.dist-view.dist)*k;view.az+=(want.az-view.az)*k;view.pitch+=(want.pitch-view.pitch)*k;off.x+=(want.ox-off.x)*k;off.y+=(want.oy-off.y)*k}
     const w=innerWidth,h=innerHeight;r.setSize(w,h,false);cam.aspect=w/h;
     if(Math.abs(off.x)+Math.abs(off.y)>.5)cam.setViewOffset(w,h,-off.x,-off.y,w,h);else cam.clearViewOffset();cam.updateProjectionMatrix();
     cam.position.set(view.tgt.x+Math.sin(view.az)*Math.cos(view.pitch)*view.dist,view.tgt.y+Math.sin(view.pitch)*view.dist,view.tgt.z+Math.cos(view.az)*Math.cos(view.pitch)*view.dist);cam.lookAt(view.tgt);
