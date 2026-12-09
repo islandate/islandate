@@ -128,6 +128,11 @@ button{font:inherit;color:inherit}
 .dest i{font:normal 800 13px/30px var(--en);width:30px;height:30px;border-radius:50%;background:var(--coral);color:#fff;text-align:center}
 .dest b{display:block;font:400 19px/1.2 var(--zh)}
 .dest span{font-size:13px;color:var(--mute)}
+.story{list-style:none;padding:0;margin:18px 0 16px;display:grid;gap:10px;counter-reset:st}
+.panel .story li{margin:0;padding:14px 16px 15px;border-radius:18px;background:light-dark(rgba(40,28,18,.075),rgba(0,0,0,.3))}
+.story .k{display:flex;align-items:baseline;gap:8px;font:400 16px/1.2 var(--zh);color:var(--coral);margin-bottom:6px}
+.story .k::before{counter-increment:st;content:"0" counter(st);font:800 11px/1 var(--en);letter-spacing:.1em;color:var(--mute)}
+.panel .story p{margin:0;line-height:1.75}
 .bridge{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:0 0 16px;padding:12px 14px;border-radius:18px;background:color-mix(in srgb,var(--teal) 12%,var(--paper));font-size:14px;line-height:1.45}
 .bridge small{display:block;font:400 13px/1.2 var(--zh);color:var(--coral);margin-bottom:2px}
 .bridge i{font-style:normal;color:var(--coral);font-size:18px}
@@ -179,7 +184,7 @@ window.ISLES=[
 <div class="pills"><span>非遗剪纸 × AI</span><span>Gemma 多模态</span><span>AI Frontier Award</span></div>
 <p>观众在 iPad 上选一个生肖，描轮廓、盖纹样，作品会“跳”到大屏的山水里，Gemma 读出它的留白和对称，最后打印一张小票带走。</p>
 <figure><img src="media/papercut-booth.webp" alt="纸上生灵展台现场" loading="lazy"><figcaption>大会展台现场</figcaption></figure>
-<ul><li><b>起因：</b>剪纸是很多人见过、却说不清好在哪的非遗；多模态 AI 能“看懂”一幅画，可大多数人从没亲手试过。这个展项想把两者放在一起：让不会画画的观众两分钟内做出自己的剪纸，并听懂它为什么好看。</li><li><b>经过：</b>PM Lead 与 Tech Lead 带六人小组、联合中央美术学院艺术家，从 PRD 开始定下“两分钟走完、不会画画也能玩”的标准；梳理 12 生肖素材和剪纸纹样，建立生肖、纹样与提示词的映射，按画作特征关联陕西、佛山、江南等流派。</li><li><b>AI 的边界：</b>只解读、不替人创作，也不说“masterpiece”式的空泛夸奖。为了 2.5 秒内稳定出结果，先由前端算法提取留白、线条、对称等特征，再交给 Gemma 写解读。</li><li><b>结果：</b>展台吸引 1,200 多人次；大会调研中 98% 的参会者认同 Google 在鼓励负责任地使用 AI（上年 96%）；项目获 Google AI Frontier Award 表彰。</li></ul>
+<ol class="story"><li><span class="k">起因</span><p>剪纸是很多人见过、却说不清好在哪的非遗；多模态 AI 能“看懂”一幅画，可大多数人从没亲手试过。这个展项想把两者放在一起：让不会画画的观众两分钟内做出自己的剪纸，并听懂它为什么好看。</p></li><li><span class="k">经过</span><p>PM Lead 与 Tech Lead 带六人小组、联合中央美术学院艺术家，从 PRD 开始定下“两分钟走完、不会画画也能玩”的标准；梳理 12 生肖素材和剪纸纹样，建立生肖、纹样与提示词的映射，按画作特征关联陕西、佛山、江南等流派。</p></li><li><span class="k">AI 的边界</span><p>只解读、不替人创作，也不说“masterpiece”式的空泛夸奖。为了 2.5 秒内稳定出结果，先由前端算法提取留白、线条、对称等特征，再交给 Gemma 写解读。</p></li><li><span class="k">结果</span><p>展台吸引 1,200 多人次；大会调研中 98% 的参会者认同 Google 在鼓励负责任地使用 AI（上年 96%）；项目获 Google AI Frontier Award 表彰。</p></li></ol>
 <figure><img src="media/papercut-ipad.webp" alt="iPad 端：选生肖、描轮廓、盖纹样，Gemma 给出解读" loading="lazy"><figcaption>iPad 端：一次完整的创作流程</figcaption></figure>
 <figure><img src="media/papercut-stage.webp" alt="大屏端：剪纸兔子在山水和月亮之间跳跃" loading="lazy"><figcaption>大屏端：作品入画</figcaption></figure>
 <div class="links"><a href="https://mp.weixin.qq.com/s/xvZHwmiOshkxwjtQMnk7kw">谷歌官方公众号报道</a></div>`},
@@ -190,7 +195,7 @@ window.ISLES=[
 <div class="pills"><span>无障碍</span><span>Gemma 3</span><span>主舞台统筹</span></div>
 <p>给说话、打字都困难的人用的中文输入工具。</p>
 <figure><img src="media/voice-booth.webp" alt="默筏展台" loading="lazy"><figcaption>大会展台</figcaption></figure>
-<ul><li><b>起因：</b>原版出自谷歌日本的黑客松，国内调用不了原版的模型；而渐冻症、脑瘫等言语和行动障碍人群，同样需要一个能用的中文版本。</li><li><b>经过：</b>中国的工程师志愿者把它迁移到开源的 Gemma 3，北京联合大学的学生团队做出中文版。从 2024 年底起陪团队一路走到大会：找合作方、招募用户，上门帮用户调设备、教使用。展台按三位真实用户的输入方式设计：只用右手小指敲键盘、眼动仪、戴在拇指上的空气鼠标。</li><li><b>结果：</b>宣传片记录了一位用户第一次用它对妈妈说“我爱你”。同场还统筹了大会 40 分钟的 AI 社会公益主舞台（3 个案例、6 位讲者）；相关视频全网 400 万+ 观看。</li></ul>
+<ol class="story"><li><span class="k">起因</span><p>原版出自谷歌日本的黑客松，国内调用不了原版的模型；而渐冻症、脑瘫等言语和行动障碍人群，同样需要一个能用的中文版本。</p></li><li><span class="k">经过</span><p>中国的工程师志愿者把它迁移到开源的 Gemma 3，北京联合大学的学生团队做出中文版。从 2024 年底起陪团队一路走到大会：找合作方、招募用户，上门帮用户调设备、教使用。展台按三位真实用户的输入方式设计：只用右手小指敲键盘、眼动仪、戴在拇指上的空气鼠标。</p></li><li><span class="k">结果</span><p>宣传片记录了一位用户第一次用它对妈妈说“我爱你”。同场还统筹了大会 40 分钟的 AI 社会公益主舞台（3 个案例、6 位讲者）；相关视频全网 400 万+ 观看。</p></li></ol>
 <div class="links"><a href="https://thublt.com/about">在线体验默筏</a><a href="https://www.linkedin.com/feed/update/urn:li:activity:7361404173457788929/">宣传片（LinkedIn）</a><a href="https://mp.weixin.qq.com/s/RXLDxnemRT-TAEDJnV53vA">谷歌官方公众号报道</a></div>`},
 {id:'guide',name:'智引线岛',en:'GUIDELINE · 2024',html:`
 <h2>智引线 · Project Guideline</h2>
@@ -199,7 +204,7 @@ window.ISLES=[
 <div class="pills"><span>视障跑步</span><span>端侧机器学习</span><span>主舞台演讲</span></div>
 <p>帮视障者独立跑步：手机摄像头实时识别跑道上的引导线，跑偏时耳机里的提示音会把人“拉”回来，全程不收集个人数据。</p>
 <figure><img src="media/guideline-stage.webp" alt="智引线主舞台演讲" loading="lazy"><figcaption>大会主舞台</figcaption></figure>
-<ul><li><b>起因：</b>视障者想跑步，通常离不开陪跑员。Google 的开源项目能用手机识别跑道上的引导线，但还没有在国内落地过。</li><li><b>经过：</b>从 4 月到 7 月，用 90 天让它在国内跑起来：3D 打印手机支架原型、找胶带厂做引导线、谈下上海有人公益基金会做合作伙伴；每周陪视障跑者做户外测试，再拍成宣传片。</li><li><b>结果：</b>大会体验区 400 多人试跑，成功率超过八成；项目登上大会主舞台，那场有 420 多人到场。</li></ul>
+<ol class="story"><li><span class="k">起因</span><p>视障者想跑步，通常离不开陪跑员。Google 的开源项目能用手机识别跑道上的引导线，但还没有在国内落地过。</p></li><li><span class="k">经过</span><p>从 4 月到 7 月，用 90 天让它在国内跑起来：3D 打印手机支架原型、找胶带厂做引导线、谈下上海有人公益基金会做合作伙伴；每周陪视障跑者做户外测试，再拍成宣传片。</p></li><li><span class="k">结果</span><p>大会体验区 400 多人试跑，成功率超过八成；项目登上大会主舞台，那场有 420 多人到场。</p></li></ol>
 <div class="links"><a href="https://www.bilibili.com/video/BV1CS411w7hM/?t=2000">主舞台演讲（B 站，从 33:20 开始）</a><a href="https://news.qq.com/rain/a/20240808A03RPT00">媒体报道：大会现场的“智引线”体验区</a><a href="https://www.capa.run/news_content?id=279">信息无障碍联席会：2024 国际盲人节科技盘点</a><a href="https://mp.weixin.qq.com/s/vi6bmFxlL6D9UDFTbrAfkg">谷歌官方公众号报道</a></div>`},
 {id:'camp',name:'训练营岛',en:'TRAINING CAMP · 2026',html:`
 <h2>谷歌王牌投手训练营</h2>
@@ -207,21 +212,21 @@ window.ISLES=[
 <div class="bridge"><span><small>从</small>AI 投放产品的功能说明</span><i aria-hidden="true">→</i><span><small>到</small>习惯自己那套打法的资深投手</span></div>
 <div class="pills"><span>三城开营</span><span>63 个案例</span><span>满意度亚太第一</span></div>
 <figure><img src="media/pitch-camp.webp" alt="王牌投手训练营现场" loading="lazy"><figcaption>训练营现场</figcaption></figure>
-<ul><li><b>起因：</b>投手是最懂投放的一群人，也最习惯自己那套打法；新一代 AI 投放产品想被他们真正用起来，光讲功能是不够的。</li><li><b>经过：</b>把亚太区的框架本地化成一套全年机制：闭门培训讲透产品背后的逻辑，实战案例征集让投手在自己的账户里试，评选和总部交流让做得好的人被看见。设计“AI 采纳 × 案例质量”的评审机制，从 63 个案例中评出 16 位年度优胜，整理成中英双语的标杆案例集；协同 80 多位内部伙伴，包括全球的产品负责人、PM 和工程师。</li><li><b>结果：</b>P0 客户 100% 触达，两轮培训满意度都是亚太第一；参营客户的搜索广告收入实现两位数同比增长，未参营客户同期下滑；AI 投放方案采纳度相对提升近两成。</li></ul>
+<ol class="story"><li><span class="k">起因</span><p>投手是最懂投放的一群人，也最习惯自己那套打法；新一代 AI 投放产品想被他们真正用起来，光讲功能是不够的。</p></li><li><span class="k">经过</span><p>把亚太区的框架本地化成一套全年机制：闭门培训讲透产品背后的逻辑，实战案例征集让投手在自己的账户里试，评选和总部交流让做得好的人被看见。设计“AI 采纳 × 案例质量”的评审机制，从 63 个案例中评出 16 位年度优胜，整理成中英双语的标杆案例集；协同 80 多位内部伙伴，包括全球的产品负责人、PM 和工程师。</p></li><li><span class="k">结果</span><p>P0 客户 100% 触达，两轮培训满意度都是亚太第一；参营客户的搜索广告收入实现两位数同比增长，未参营客户同期下滑；AI 投放方案采纳度相对提升近两成。</p></li></ol>
 <div class="links"><a href="https://cnexpert2026.gevents.cn">项目官网</a></div>`},
 {id:'talent',name:'数字人才岛',en:'DIGITAL TALENT · 2023–2024',html:`
 <h2>Google 数字人才计划 × 教育部</h2>
 <p class="role">面向高校的开发者人才培养合作｜核心成员，负责线下培训与直播统筹</p>
 <div class="bridge"><span><small>从</small>Google 讲者手里的前沿技术课</span><i aria-hidden="true">→</i><span><small>到</small>全国高校老师能接着教下去的课堂</span></div>
 <div class="pills"><span>350+ 位高校教师</span><span>完课率 32% → 68%</span><span>残障学生参与 +150%</span></div>
-<ul><li><b>起因：</b>课程本身是现成的，难的是让它在一所所高校里真的开起来、上完：老师要先学会，学生要坚持到最后，原本就容易被落下的学生也要进得来。</li><li><b>经过：</b>统筹线下培训和线上直播，对接 Google 讲者与 100 多所高校的 350 多位教师，把课程排期、讲者和学校的节奏对齐；12 场线上线下活动覆盖 6.3 万多人。</li><li><b>结果：</b>合作高校的出席率从 55% 提升到 77%，课程完成率从 32% 提升到 68%；残障学生的参与提升 150%，女性开发者占比提升约 24%，运营成本降低 15%。</li></ul>`},
+<ol class="story"><li><span class="k">起因</span><p>课程本身是现成的，难的是让它在一所所高校里真的开起来、上完：老师要先学会，学生要坚持到最后，原本就容易被落下的学生也要进得来。</p></li><li><span class="k">经过</span><p>统筹线下培训和线上直播，对接 Google 讲者与 100 多所高校的 350 多位教师，把课程排期、讲者和学校的节奏对齐；12 场线上线下活动覆盖 6.3 万多人。</p></li><li><span class="k">结果</span><p>合作高校的出席率从 55% 提升到 77%，课程完成率从 32% 提升到 68%；残障学生的参与提升 150%，女性开发者占比提升约 24%，运营成本降低 15%。</p></li></ol>`},
 
 {id:'wcc',name:'棋局岛',en:'WORLD CHESS CHAMPIONSHIP · 2024',html:`
 <h2>国际象棋世界冠军赛 · 达人传播</h2>
 <p class="role">Google 赞助国际象棋世界冠军赛期间的小红书达人传播｜统筹</p>
 <div class="bridge"><span><small>从</small>一场离多数人有点远的棋赛</span><i aria-hidden="true">→</i><span><small>到</small>小红书上愿意点开、看下去的内容</span></div>
 <div class="pills"><span>20+ 位头部达人</span><span>触达 1,830 万</span></div>
-<ul><li><b>起因：</b>国际象棋在国内是小众话题，赞助方的品牌信息又容易显得生硬。要做的是找到能把棋局讲得有意思的人，让内容先好看，品牌再自然出现。</li><li><b>经过：</b>在亚太区的统一框架下与小红书建立官方合作，面向开发者社区定制内容方向，统筹 20 多位头部达人。</li><li><b>结果：</b>总触达 1,830 万。</li></ul>`},
+<ol class="story"><li><span class="k">起因</span><p>国际象棋在国内是小众话题，赞助方的品牌信息又容易显得生硬。要做的是找到能把棋局讲得有意思的人，让内容先好看，品牌再自然出现。</p></li><li><span class="k">经过</span><p>在亚太区的统一框架下与小红书建立官方合作，面向开发者社区定制内容方向，统筹 20 多位头部达人。</p></li><li><span class="k">结果</span><p>总触达 1,830 万。</p></li></ol>`},
 
 {id:'toys',name:'玩具岛',en:'AI TOYS',html:`
 <h2>AI 做的小玩具</h2>
